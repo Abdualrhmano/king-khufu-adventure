@@ -1,0 +1,48 @@
+{
+  "heroes": [
+    {
+      "id": "khufu",
+      "nameAr": "الملك خوفو",
+      "roleAr": "خوبش متوازن وضربة الشمس",
+      "hp": 650,
+      "damage": 42,
+      "speed": 5.2,
+      "range": 2.4,
+      "abilityAr": "ضربة الشمس",
+      "unlockMission": 0
+    },
+    {
+      "id": "hatshepsut",
+      "nameAr": "حتشبسوت",
+      "roleAr": "قوس وسرعة وتجارة",
+      "hp": 480,
+      "damage": 36,
+      "speed": 6.2,
+      "range": 14,
+      "abilityAr": "مطر السهام",
+      "unlockMission": 3
+    },
+    {
+      "id": "ramses",
+      "nameAr": "رمسيس",
+      "roleAr": "رمح ودرع وحصار",
+      "hp": 820,
+      "damage": 48,
+      "speed": 4.6,
+      "range": 2.8,
+      "abilityAr": "اندفاع مدمر",
+      "unlockMission": 4
+    },
+    {
+      "id": "isis",
+      "nameAr": "كاهنة إيزيس",
+      "roleAr": "شفاء وبركة",
+      "hp": 540,
+      "damage": 30,
+      "speed": 5.4,
+      "range": 7,
+      "abilityAr": "بركة إيزيس",
+      "unlockMission": 8
+    }
+  ]
+}

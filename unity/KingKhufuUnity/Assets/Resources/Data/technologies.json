@@ -1,0 +1,139 @@
+{
+  "technologies": [
+    {
+      "id": "economy_1",
+      "branch": "economy",
+      "tier": 1,
+      "nameAr": "ريّ النيل",
+      "gold": 60,
+      "papyrus": 20,
+      "bonusPercent": 5
+    },
+    {
+      "id": "economy_2",
+      "branch": "economy",
+      "tier": 2,
+      "nameAr": "محاسبة البردي",
+      "gold": 110,
+      "papyrus": 45,
+      "bonusPercent": 8
+    },
+    {
+      "id": "economy_3",
+      "branch": "economy",
+      "tier": 3,
+      "nameAr": "قوافل بونت",
+      "gold": 160,
+      "papyrus": 70,
+      "bonusPercent": 11
+    },
+    {
+      "id": "economy_4",
+      "branch": "economy",
+      "tier": 4,
+      "nameAr": "مخازن باردة",
+      "gold": 210,
+      "papyrus": 95,
+      "bonusPercent": 14
+    },
+    {
+      "id": "economy_5",
+      "branch": "economy",
+      "tier": 5,
+      "nameAr": "ضرائب عادلة",
+      "gold": 260,
+      "papyrus": 120,
+      "bonusPercent": 17
+    },
+    {
+      "id": "army_1",
+      "branch": "army",
+      "tier": 1,
+      "nameAr": "خوبش مصقول",
+      "gold": 60,
+      "papyrus": 20,
+      "bonusPercent": 5
+    },
+    {
+      "id": "army_2",
+      "branch": "army",
+      "tier": 2,
+      "nameAr": "تشكيل الإسفين",
+      "gold": 110,
+      "papyrus": 45,
+      "bonusPercent": 8
+    },
+    {
+      "id": "army_3",
+      "branch": "army",
+      "tier": 3,
+      "nameAr": "عربات خفيفة",
+      "gold": 160,
+      "papyrus": 70,
+      "bonusPercent": 11
+    },
+    {
+      "id": "army_4",
+      "branch": "army",
+      "tier": 4,
+      "nameAr": "كهنة ميدان",
+      "gold": 210,
+      "papyrus": 95,
+      "bonusPercent": 14
+    },
+    {
+      "id": "army_5",
+      "branch": "army",
+      "tier": 5,
+      "nameAr": "حصار منظم",
+      "gold": 260,
+      "papyrus": 120,
+      "bonusPercent": 17
+    },
+    {
+      "id": "urban_1",
+      "branch": "urban",
+      "tier": 1,
+      "nameAr": "طوب لبن محسن",
+      "gold": 60,
+      "papyrus": 20,
+      "bonusPercent": 5
+    },
+    {
+      "id": "urban_2",
+      "branch": "urban",
+      "tier": 2,
+      "nameAr": "أعمدة حجرية",
+      "gold": 110,
+      "papyrus": 45,
+      "bonusPercent": 8
+    },
+    {
+      "id": "urban_3",
+      "branch": "urban",
+      "tier": 3,
+      "nameAr": "قنوات مدينة",
+      "gold": 160,
+      "papyrus": 70,
+      "bonusPercent": 11
+    },
+    {
+      "id": "urban_4",
+      "branch": "urban",
+      "tier": 4,
+      "nameAr": "ورش متخصصة",
+      "gold": 210,
+      "papyrus": 95,
+      "bonusPercent": 14
+    },
+    {
+      "id": "urban_5",
+      "branch": "urban",
+      "tier": 5,
+      "nameAr": "عمارة ملكية",
+      "gold": 260,
+      "papyrus": 120,
+      "bonusPercent": 17
+    }
+  ]
+}

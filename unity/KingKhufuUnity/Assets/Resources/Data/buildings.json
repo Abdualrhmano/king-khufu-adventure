@@ -1,0 +1,100 @@
+{
+  "buildings": [
+    {
+      "id": "palace",
+      "nameAr": "القصر الملكي",
+      "effect": "workers",
+      "baseGold": 80,
+      "baseStone": 40,
+      "baseDays": 1
+    },
+    {
+      "id": "farm",
+      "nameAr": "المزرعة",
+      "effect": "wheat",
+      "baseGold": 105,
+      "baseStone": 55,
+      "baseDays": 2
+    },
+    {
+      "id": "quarry",
+      "nameAr": "مقلع الحجر",
+      "effect": "stone",
+      "baseGold": 130,
+      "baseStone": 70,
+      "baseDays": 3
+    },
+    {
+      "id": "market",
+      "nameAr": "السوق",
+      "effect": "trade",
+      "baseGold": 155,
+      "baseStone": 85,
+      "baseDays": 1
+    },
+    {
+      "id": "barracks",
+      "nameAr": "الثكنة",
+      "effect": "armyCap",
+      "baseGold": 180,
+      "baseStone": 100,
+      "baseDays": 2
+    },
+    {
+      "id": "temple",
+      "nameAr": "المعبد",
+      "effect": "reputation",
+      "baseGold": 205,
+      "baseStone": 115,
+      "baseDays": 3
+    },
+    {
+      "id": "granary",
+      "nameAr": "مخزن الغلال",
+      "effect": "storage",
+      "baseGold": 230,
+      "baseStone": 130,
+      "baseDays": 1
+    },
+    {
+      "id": "workshop",
+      "nameAr": "ورشة الأسلحة",
+      "effect": "damage",
+      "baseGold": 255,
+      "baseStone": 145,
+      "baseDays": 2
+    },
+    {
+      "id": "observatory",
+      "nameAr": "المرصد",
+      "effect": "research",
+      "baseGold": 280,
+      "baseStone": 160,
+      "baseDays": 3
+    },
+    {
+      "id": "walls",
+      "nameAr": "السور والبوابة",
+      "effect": "defense",
+      "baseGold": 305,
+      "baseStone": 175,
+      "baseDays": 1
+    },
+    {
+      "id": "training",
+      "nameAr": "ساحة التدريب",
+      "effect": "xp",
+      "baseGold": 330,
+      "baseStone": 190,
+      "baseDays": 2
+    },
+    {
+      "id": "embassy",
+      "nameAr": "السفارة",
+      "effect": "diplomacy",
+      "baseGold": 355,
+      "baseStone": 205,
+      "baseDays": 3
+    }
+  ]
+}

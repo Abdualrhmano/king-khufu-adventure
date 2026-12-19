@@ -1,0 +1,234 @@
+{
+  "provinces": [
+    {
+      "id": "p1",
+      "nameAr": "منف",
+      "incomeGold": 15,
+      "incomeWheat": 10,
+      "x": -55,
+      "z": -22
+    },
+    {
+      "id": "p2",
+      "nameAr": "الجيزة",
+      "incomeGold": 23,
+      "incomeWheat": 15,
+      "x": -45,
+      "z": 0
+    },
+    {
+      "id": "p3",
+      "nameAr": "الدلتا",
+      "incomeGold": 31,
+      "incomeWheat": 20,
+      "x": -35,
+      "z": 22
+    },
+    {
+      "id": "p4",
+      "nameAr": "الفيوم",
+      "incomeGold": 39,
+      "incomeWheat": 25,
+      "x": -25,
+      "z": -22
+    },
+    {
+      "id": "p5",
+      "nameAr": "طيبة",
+      "incomeGold": 47,
+      "incomeWheat": 30,
+      "x": -15,
+      "z": 0
+    },
+    {
+      "id": "p6",
+      "nameAr": "أسوان",
+      "incomeGold": 55,
+      "incomeWheat": 35,
+      "x": -5,
+      "z": 22
+    },
+    {
+      "id": "p7",
+      "nameAr": "النوبة السفلى",
+      "incomeGold": 63,
+      "incomeWheat": 40,
+      "x": 5,
+      "z": -22
+    },
+    {
+      "id": "p8",
+      "nameAr": "النوبة العليا",
+      "incomeGold": 71,
+      "incomeWheat": 45,
+      "x": 15,
+      "z": 0
+    },
+    {
+      "id": "p9",
+      "nameAr": "سيناء",
+      "incomeGold": 79,
+      "incomeWheat": 50,
+      "x": 25,
+      "z": 22
+    },
+    {
+      "id": "p10",
+      "nameAr": "جبيل",
+      "incomeGold": 87,
+      "incomeWheat": 55,
+      "x": 35,
+      "z": -22
+    },
+    {
+      "id": "p11",
+      "nameAr": "الفرات",
+      "incomeGold": 95,
+      "incomeWheat": 60,
+      "x": 45,
+      "z": 0
+    },
+    {
+      "id": "p12",
+      "nameAr": "قادش",
+      "incomeGold": 103,
+      "incomeWheat": 65,
+      "x": 55,
+      "z": 22
+    }
+  ],
+  "missions": [
+    {
+      "id": "m1",
+      "provinceId": "p1",
+      "type": "attack",
+      "nameAr": "أول راية",
+      "enemyCount": 14,
+      "enemyPower": 0.8,
+      "rewardGold": 100,
+      "rewardWheat": 60,
+      "unlockHero": ""
+    },
+    {
+      "id": "m2",
+      "provinceId": "p2",
+      "type": "defend",
+      "nameAr": "دفاع مخزن القمح",
+      "enemyCount": 18,
+      "enemyPower": 0.92,
+      "rewardGold": 145,
+      "rewardWheat": 80,
+      "unlockHero": ""
+    },
+    {
+      "id": "m3",
+      "provinceId": "p3",
+      "type": "escort",
+      "nameAr": "حماية قافلة بونت",
+      "enemyCount": 22,
+      "enemyPower": 1.04,
+      "rewardGold": 190,
+      "rewardWheat": 100,
+      "unlockHero": "hatshepsut"
+    },
+    {
+      "id": "m4",
+      "provinceId": "p4",
+      "type": "duel",
+      "nameAr": "مبارزة القادة",
+      "enemyCount": 26,
+      "enemyPower": 1.1600000000000001,
+      "rewardGold": 235,
+      "rewardWheat": 120,
+      "unlockHero": "ramses"
+    },
+    {
+      "id": "m5",
+      "provinceId": "p5",
+      "type": "raid",
+      "nameAr": "غارة الفجر",
+      "enemyCount": 30,
+      "enemyPower": 1.28,
+      "rewardGold": 280,
+      "rewardWheat": 140,
+      "unlockHero": ""
+    },
+    {
+      "id": "m6",
+      "provinceId": "p6",
+      "type": "tournament",
+      "nameAr": "بطولة التدريب",
+      "enemyCount": 34,
+      "enemyPower": 1.4,
+      "rewardGold": 325,
+      "rewardWheat": 160,
+      "unlockHero": ""
+    },
+    {
+      "id": "m7",
+      "provinceId": "p7",
+      "type": "siege",
+      "nameAr": "بوابة الحصن",
+      "enemyCount": 38,
+      "enemyPower": 1.52,
+      "rewardGold": 370,
+      "rewardWheat": 180,
+      "unlockHero": ""
+    },
+    {
+      "id": "m8",
+      "provinceId": "p8",
+      "type": "rescue",
+      "nameAr": "إنقاذ الكهنة",
+      "enemyCount": 42,
+      "enemyPower": 1.6400000000000001,
+      "rewardGold": 415,
+      "rewardWheat": 200,
+      "unlockHero": "isis"
+    },
+    {
+      "id": "m9",
+      "provinceId": "p9",
+      "type": "ambush",
+      "nameAr": "كمين الوادي",
+      "enemyCount": 46,
+      "enemyPower": 1.76,
+      "rewardGold": 460,
+      "rewardWheat": 220,
+      "unlockHero": ""
+    },
+    {
+      "id": "m10",
+      "provinceId": "p10",
+      "type": "river",
+      "nameAr": "معركة النيل",
+      "enemyCount": 50,
+      "enemyPower": 1.8800000000000001,
+      "rewardGold": 505,
+      "rewardWheat": 240,
+      "unlockHero": ""
+    },
+    {
+      "id": "m11",
+      "provinceId": "p11",
+      "type": "siege",
+      "nameAr": "حصار جبيل",
+      "enemyCount": 54,
+      "enemyPower": 2.0,
+      "rewardGold": 550,
+      "rewardWheat": 260,
+      "unlockHero": ""
+    },
+    {
+      "id": "m12",
+      "provinceId": "p12",
+      "type": "final",
+      "nameAr": "معركة قادش",
+      "enemyCount": 58,
+      "enemyPower": 2.12,
+      "rewardGold": 595,
+      "rewardWheat": 280,
+      "unlockHero": ""
+    }
+  ]
+}

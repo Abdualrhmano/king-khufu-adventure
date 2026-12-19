@@ -1,0 +1,59 @@
+{
+  "units": [
+    {
+      "id": "infantry",
+      "nameAr": "مشاة خوبش",
+      "gold": 30,
+      "wheat": 10,
+      "hp": 120,
+      "damage": 14,
+      "range": 1.6,
+      "speed": 3.4,
+      "counter": "archer"
+    },
+    {
+      "id": "spear",
+      "nameAr": "رماحون",
+      "gold": 35,
+      "wheat": 10,
+      "hp": 135,
+      "damage": 13,
+      "range": 2.2,
+      "speed": 3.1,
+      "counter": "chariot"
+    },
+    {
+      "id": "archer",
+      "nameAr": "رماة",
+      "gold": 40,
+      "wheat": 15,
+      "hp": 80,
+      "damage": 16,
+      "range": 13,
+      "speed": 3.5,
+      "counter": "spear"
+    },
+    {
+      "id": "chariot",
+      "nameAr": "عربات حربية",
+      "gold": 120,
+      "wheat": 30,
+      "hp": 260,
+      "damage": 30,
+      "range": 2.4,
+      "speed": 6.5,
+      "counter": "infantry"
+    },
+    {
+      "id": "priest",
+      "nameAr": "كهنة معالجون",
+      "gold": 90,
+      "wheat": 20,
+      "hp": 95,
+      "damage": 6,
+      "range": 9,
+      "speed": 3.2,
+      "counter": ""
+    }
+  ]
+}
