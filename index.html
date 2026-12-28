@@ -5145,7 +5145,26 @@ document.addEventListener("keyup",function(ev){
   if(ev.code==="KeyJ") releaseAttack();
   if(ev.code==="KeyK") K.blocking=false;
 });
-window.addEventListener("blur",function(){ kKeys={}; K.blocking=false; });
+/* عند فقدان التركيز أو إخفاء التبويب: صفّر كل إدخال المملكة حتى لا تعلق الحركة أو الحجب أو عصا اللمس، وأوقف الحوار مؤقتًا دون تخطي سطره */
+function resetKingdomInput(){
+  kKeys={}; K.blocking=false; K.holdT=-1;
+  if(K.joy){ K.joy.x=K.joy.y=0; K.joy.on=false; }
+  var knob=k$("kJoyKnob"); if(knob) knob.style.transform="translate(-50%,-50%)";
+  kLastTs=0; kAcc=0;
+}
+window.addEventListener("blur",function(){
+  resetKingdomInput();
+  if(K.active&&K.dlg&&!K.voiceMuted&&"speechSynthesis" in window) window.speechSynthesis.pause();
+});
+document.addEventListener("visibilitychange",function(){
+  if(!K.active) return;
+  if(document.hidden){
+    resetKingdomInput();
+    if(K.dlg&&!K.voiceMuted&&"speechSynthesis" in window) window.speechSynthesis.pause();
+  }else if(K.dlg&&!K.voiceMuted&&"speechSynthesis" in window){
+    window.speechSynthesis.resume();
+  }
+});
 
 /* ---------- لوحات: شخصيات وسوق وجيش ومهام وحرب ---------- */
 function openPanel(kind){

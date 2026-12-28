@@ -1,0 +1,18 @@
+// فحص دخان بلا تبعيات: سلامة نحو السكربتات، عدم تكرار المعرّفات، ووجود تصفير إدخال المملكة عند فقدان التركيز
+import { readFileSync } from "node:fs";
+import { Script } from "node:vm";
+import assert from "node:assert/strict";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const scripts = [...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+assert.ok(scripts.length >= 2, "expected inline game scripts");
+for (const s of scripts) new Script(s); // يرمي عند أي خطأ نحو
+
+const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+assert.equal(new Set(ids).size, ids.length, "duplicate element ids");
+
+assert.ok(html.includes("function resetKingdomInput()"), "kingdom input reset missing");
+assert.ok(html.includes('document.addEventListener("visibilitychange"'), "visibility handler missing");
+assert.ok(html.includes("speechSynthesis.pause()"), "dialogue must pause, not skip, when hidden");
+assert.ok(!html.includes("localStorage"), "progress stays session-only by design");
+console.log(`smoke ok: ${scripts.length} scripts, ${ids.length} unique ids`);
