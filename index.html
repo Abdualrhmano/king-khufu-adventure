@@ -4866,7 +4866,12 @@ function makeNPC(o){
   scene.add(mesh);
   var npc={mesh:mesh,name:o.name,role:o.role,x:o.x,z:o.z,homeX:o.x,homeZ:o.z,
     rot:o.rot||0,phase:Math.random()*6,wander:o.wander||0,tx:o.x,tz:o.z,wait:Math.random()*3,
-    lines:o.lines||[],lineIdx:0,action:o.action||null};
+    lines:o.lines||[],lineIdx:0,action:o.action||null,
+    /* حياة يومية: بيت وعمل وراحة ظهر وسهرة، والروتين يتبع دورة النهار */
+    home:o.home||{x:o.x,z:o.z},work:o.work||null,noon:o.noon||null,evening:o.evening||null,
+    job:o.job||"",activity:"",nightShift:!!o.nightShift,scale:o.scale||1,
+    workLines:o.workLines||null,nightLines:o.nightLines||null};
+  if(npc.scale!==1) mesh.scale.setScalar(npc.scale);
   K.npcs.push(npc);
   return npc;
 }
@@ -4908,9 +4913,88 @@ function buildNPCs(){
              "المحجر غربًا يعطينا الحجر، والنيل يعطينا البردي والسمك.",
              "عند الفجر تصل ضرائب السوق وقمح المزرعة وحجر المحجر."]});
   }
-  makeNPC({name:"حارس الميدان",role:"حارس",x:-6,z:-8,rot:0.8,wander:6,
+  makeNPC({name:"حارس الميدان",role:"حارس",x:-6,z:-8,rot:0.8,wander:6,nightShift:true,
     look:{skin:0x8a5527,cloth:0x1d3fae,head:"helmet",accent:0xe9b949,weapon:"spear",shield:true},
-    lines:["الميدان آمن يا مولاي. المشاعل تُضاء عند الغروب."]});
+    work:{x:0,z:6,label:"يدور في الميدان بين المشاعل"},home:{x:-12,z:26},
+    lines:["الميدان آمن يا مولاي. المشاعل تُضاء عند الغروب."],
+    nightLines:["أدور بين المشاعل حتى الفجر، ناموا آمنين يا أهل طيبة."]});
+  buildResidents();
+}
+/* سكان طيبة: كل واحد بيت وشغل وروتين يتبع الشمس */
+function buildResidents(){
+  var skins=[0xa9713f,0xc08a52,0x9a6535,0x8a5527];
+  var cloths=[0xf3ecd4,0xe08a4e,0x1fb6a6,0xfdf6e0,0xb02a20];
+  function look(i,head){ return {skin:skins[i%4],cloth:cloths[i%5],head:head||"cap",
+    headColor:cloths[(i+2)%5],accent:0xe9b949}; }
+  var farmers=[["حوري الفلاح",-24,19,-33,31],["سنب الفلاح",-27,-9,-27,36],
+    ["مريت الفلاحة",-31,7,-22,30],["با-رع الفلاح",-12,28,-36,38]];
+  farmers.forEach(function(f,i){
+    makeNPC({name:f[0],role:"زراعة",x:f[1],z:f[2],look:look(i),job:"farm",
+      home:{x:f[1],z:f[2]},work:{x:f[3],z:f[4],label:"يحرث ويحصد في حقل القمح"},
+      noon:{x:-18,z:14,label:"يستظل تحت النخلة ويأكل خبزه"},
+      evening:{x:-7,z:11,label:"يبيع قمحه في السوق"},
+      lines:["القمح حياة مصر يا مولاي، والنيل أبونا."],
+      workLines:["من الفجر وأنا في الحقل، السنابل ذهب ينتظر الحصاد.",
+                 "الماء من النيل والشمس من رع، والقمح علينا."],
+      nightLines:["عدت لبيتي، غدًا فجر جديد وحقل جديد."]});
+  });
+  var fishers=[["نخت الصياد",31,9,44,-6],["حتب الصياد",24,21,44,14]];
+  fishers.forEach(function(f,i){
+    makeNPC({name:f[0],role:"نيل",x:f[1],z:f[2],look:look(i+1),job:"fish",
+      home:{x:f[1],z:f[2]},work:{x:f[3],z:f[4],label:"يصطاد على ضفة النيل بين البردي"},
+      noon:{x:36,z:24,label:"يصلح شبكته في الظل"},
+      evening:{x:11,z:6,label:"يبيع سمك اليوم في السوق"},
+      lines:["النيل يعطي من يصبر على ضفته."],
+      workLines:["الشبكة في الماء والرزق على حابي إله النيل.",
+                 "سمك النيل اليوم وفير، السوق سيمتلئ عند الغروب."],
+      nightLines:["القوارب نامت، وأنا أيضًا."]});
+  });
+  var crafts=[["ددو النجار",27,-7,-40,-10,"يقطع الحجر في المحجر"],
+              ["خع الحداد",13,29,-11,3,"يطرق البرونز عند السوق"]];
+  crafts.forEach(function(f,i){
+    makeNPC({name:f[0],role:"حرفة",x:f[1],z:f[2],look:look(i+2),job:"craft",
+      home:{x:f[1],z:f[2]},work:{x:f[3],z:f[4],label:f[5]},
+      noon:{x:18,z:15,label:"يرتاح تحت النخلة"},
+      evening:{x:7,z:11,label:"يعرض صنعته في السوق"},
+      lines:["يدي تصنع ما تحتاجه مصر كل يوم."],
+      workLines:["كل ضربة محسوبة، الحجر والبرونز لا يرحمان المستعجل."],
+      nightLines:["أطفأت النار، غدًا عمل جديد."]});
+  });
+  [["تا-شريت خادمة المعبد",20,-17,23,-29],["با-سا حامل البخور",36,24,30,-28]].forEach(function(f,i){
+    makeNPC({name:f[0],role:"معبد",x:f[1],z:f[2],job:"temple",
+      look:{skin:skins[i],cloth:0xfdf6e0,head:"priestess",accent:0xe9b949},
+      home:{x:f[1],z:f[2]},work:{x:f[3],z:f[4],label:"يخدم في معبد آمون ويحمل القرابين"},
+      noon:{x:20,z:-24,label:"يرتل في ظل الأعمدة"},
+      evening:{x:0,z:-14,label:"يمشي في موكب الغروب نحو الميدان"},
+      lines:["آمون يرى طيبة ويحفظها."],
+      workLines:["البخور يصعد مع أول ضوء، والقرابين جاهزة."],
+      nightLines:["المعبد ينام والمشاعل تحرسه."]});
+  });
+  [["نفرت حاملة الماء",-24,19,43,4],["إيسي حاملة الماء",27,-7,43,-20]].forEach(function(f,i){
+    makeNPC({name:f[0],role:"نيل",x:f[1],z:f[2],look:look(i+3),job:"carry",
+      home:{x:f[1],z:f[2]},work:{x:f[3],z:f[4],label:"تملأ الجرار من النيل وتعود بها للبيوت"},
+      noon:{x:-8,z:34,label:"ترتاح عند نخلة البئر"},
+      evening:{x:8,z:9,label:"تسقي أهل السوق"},
+      lines:["ماء النيل يصل كل بيت على كتفي."],
+      workLines:["جرة ذهابًا وجرة إيابًا، هكذا تعيش طيبة."],
+      nightLines:["الجرار امتلأت، والبيت ينتظرني."]});
+  });
+  makeNPC({name:"سا-مون الكاتب",role:"حرفة",x:13,z:29,look:look(0),job:"craft",
+    home:{x:13,z:29},work:{x:15,z:-20,label:"يكتب حسابات الغلال على البردي عند المعبد"},
+    noon:{x:6,z:-14,label:"يقرأ في ظل المسلة"},
+    evening:{x:-4,z:8,label:"يعلّم الصغار الهيروغليفية في الميدان"},
+    lines:["من يكتب يعيش ألف مرة يا مولاي."],
+    workLines:["أعدّ أردب القمح وحجر المحجر، لا يضيع شيء في سجلي."],
+    nightLines:["طويت البردية، غدًا صفحة جديدة."]});
+  [["خا الصغير",-12,28],["مري الصغيرة",13,29]].forEach(function(f,i){
+    makeNPC({name:f[0],role:"مواطن",x:f[1],z:f[2],look:look(i+1),scale:0.62,job:"play",
+      home:{x:f[1],z:f[2]},work:{x:i?6:-6,z:14,label:"يلعب حول الميدان ونصب العنخ"},
+      noon:{x:18,z:15,label:"يستظل ويأكل التمر"},
+      evening:{x:0,z:8,label:"يسمع حكايات الكاتب في الميدان"},
+      lines:["عندما أكبر سأبني هرمًا أعلى من هرم خوفو!"],
+      workLines:["نلعب جنودًا وفراعنة، أنا الملك اليوم!"],
+      nightLines:["أمي تناديني، وقت النوم."]});
+  });
 }
 function rebuildTraining(){
   if(!K.trainingGroup) return;
@@ -4982,10 +5066,42 @@ function resizeKingdom(){
   camera.updateProjectionMatrix();
 }
 window.addEventListener("resize",function(){ if(K.active) resizeKingdom(); });
+/* حفظ دائم لتقدم المملكة على جهاز اللاعب */
+var K_SAVE_KEY="khufu-kingdom-save-v1";
+function saveKingdom(){
+  try{
+    ensureExpansion();
+    var data={v:1,char:K.char,gold:K.gold,wheat:K.wheat,rep:K.rep,energy:K.energy,hp:K.hp,
+      food:K.food,owned:K.owned,army:K.army,buildings:K.buildings,day:K.day,dayT:K.dayT,
+      stone:K.stone,papyrus:K.papyrus,wins:K.wins,questDone:K.questDone,atkUp:K.atkUp,defUp:K.defUp,
+      tech:K.tech,provinces:K.provinces,missionsDone:K.missionsDone,relations:K.relations,
+      civilDone:K.civilDone,seenIntro:K.seenIntro,formation:K.formation};
+    localStorage.setItem(K_SAVE_KEY,JSON.stringify(data));
+  }catch(e){}
+}
+function loadKingdomSave(){
+  try{
+    var raw=localStorage.getItem(K_SAVE_KEY);
+    if(!raw) return false;
+    var d=JSON.parse(raw);
+    if(!d||d.v!==1) return false;
+    ensureExpansion();
+    ["char","gold","wheat","rep","energy","hp","food","owned","army","buildings","day","dayT",
+     "stone","papyrus","wins","questDone","atkUp","defUp","tech","provinces","missionsDone",
+     "relations","civilDone","seenIntro","formation"].forEach(function(k){
+      if(d[k]!=null) K[k]=d[k];
+    });
+    K.started=true;
+    return true;
+  }catch(e){ return false; }
+}
 function enterKingdom(){
   AudioSys.init(); AudioSys.click();
   if(!buildKingdom()) return;
-  if(!K.started){
+  if(!K.started&&loadKingdomSave()){
+    K.lastCoins=game.coins;
+    kMsg("عدت إلى مملكتك المحفوظة يا "+charDef().name+" — اليوم "+kAr(K.day)+" في طيبة.",4);
+  }else if(!K.started){
     K.started=true;
     K.gold=300+game.coins;
     K.lastCoins=game.coins;
@@ -5009,6 +5125,7 @@ function enterKingdom(){
   if(!K.seenIntro) setTimeout(function(){ if(K.active&&K.mode==="city") startDialogue(); },450);
 }
 function exitKingdom(){
+  saveKingdom();
   AudioSys.click();
   /* ذهب المملكة هو عملات المغامرة نفسها: يعود معك للمراحل */
   game.coins=Math.max(0,Math.round(K.gold));
@@ -5467,9 +5584,12 @@ function interact(){
     kHUD();
     return;
   }
-  var line=npc.lines[npc.lineIdx%npc.lines.length];
+  var pool=npc.lines;
+  if((K.dayT>0.9||K.dayT<0.14)&&npc.nightLines) pool=npc.nightLines;
+  else if(K.dayT>=0.14&&K.dayT<0.78&&npc.workLines) pool=npc.workLines;
+  var line=pool[npc.lineIdx%pool.length];
   npc.lineIdx++;
-  kMsg(npc.name+": «"+line+"»",4.2);
+  kMsg(npc.name+(npc.activity?" ("+npc.activity+")":"")+": «"+line+"»",4.2);
 }
 
 /* ---------- قتال وحرب لحظية ---------- */
@@ -6320,6 +6440,7 @@ function dawnIncome(){
     +(K.hungryArmy?" (القمح لم يكفِ! الجيش جائع)":"")
     +(notes.length?". "+notes.join(" "):""),7);
   AudioSys.checkpoint();
+  saveKingdom();
   kHUD();
   /* مسيرة وصلت؟ معركة أولًا، وإلا حدث يومي ناطق */
   if(advanceMarchAtDawn()) return;
@@ -6358,30 +6479,68 @@ function updateDay(dt){
   });
   k$("kClock").textContent=dayPhaseName(t)+" · يوم "+kAr(K.day)+" · "+seasonDef().name;
 }
+/* روتين الحياة اليومية: الهدف يتبع وقت اليوم ودور الساكن */
+function npcRoutineTarget(npc){
+  var t=K.dayT;
+  if(!npc.work) return null;
+  if(npc.nightShift){
+    if(t>0.78||t<0.14) return {p:npc.work,act:npc.work.label,work:true};
+    return {p:npc.home,act:"ينام بعد نوبة الليل",sleep:true};
+  }
+  if(t<0.14) return {p:npc.work,act:"في طريقه إلى عمله مع الفجر"};
+  if(t<0.5) return {p:npc.work,act:npc.work.label,work:true};
+  if(t<0.62&&npc.noon) return {p:npc.noon,act:npc.noon.label};
+  if(t<0.78) return {p:npc.evening||npc.work,act:(npc.evening||npc.work).label,work:!npc.evening};
+  if(t<0.9) return {p:npc.home,act:"عائد إلى بيته عند الغروب"};
+  return {p:npc.home,act:"نائم في بيته",sleep:true};
+}
 function updateNPCs(dt,now){
   K.npcs.forEach(function(npc){
     npc.phase+=dt*7;
-    var moving=false;
-    if(npc.wander>0&&K.mode==="city"){
-      npc.wait-=dt;
-      var dx=npc.tx-npc.mesh.position.x, dz=npc.tz-npc.mesh.position.z;
-      var dist=Math.hypot(dx,dz);
-      if(dist<0.6){
-        if(npc.wait<=0){
-          npc.wait=2+Math.random()*4;
-          npc.tx=npc.homeX+(Math.random()-0.5)*npc.wander*2;
-          npc.tz=npc.homeZ+(Math.random()-0.5)*npc.wander*2;
+    var moving=false,working=false,sleeping=false;
+    if(K.mode==="city"){
+      var rt=npcRoutineTarget(npc);
+      if(rt){
+        npc.activity=rt.act; sleeping=!!rt.sleep;
+        var dx=rt.p.x-npc.mesh.position.x, dz=rt.p.z-npc.mesh.position.z;
+        var dist=Math.hypot(dx,dz);
+        if(dist>1.1&&!sleeping){
+          var step=Math.min(dist,(npc.job==="play"?3.4:2.6)*dt);
+          npc.mesh.position.x+=dx/dist*step;
+          npc.mesh.position.z+=dz/dist*step;
+          npc.mesh.rotation.y=Math.atan2(dx,dz);
+          moving=true;
+        }else if(rt.work){
+          working=true;
+          /* عمل في مكانه: دوران بطيء حول نقطة العمل لا وقوف جامد */
+          npc.mesh.rotation.y+=Math.sin(npc.phase*0.35)*dt*0.9;
         }
-      }else if(npc.wait<=0){
-        var step=Math.min(dist,2.1*dt);
-        npc.mesh.position.x+=dx/dist*step;
-        npc.mesh.position.z+=dz/dist*step;
-        npc.mesh.rotation.y=Math.atan2(dx,dz);
-        moving=true;
+      }else if(npc.wander>0){
+        npc.activity="يتجول في طيبة";
+        npc.wait-=dt;
+        var wx=npc.tx-npc.mesh.position.x, wz=npc.tz-npc.mesh.position.z;
+        var wd=Math.hypot(wx,wz);
+        if(wd<0.6){
+          if(npc.wait<=0){
+            npc.wait=2+Math.random()*4;
+            npc.tx=npc.homeX+(Math.random()-0.5)*npc.wander*2;
+            npc.tz=npc.homeZ+(Math.random()-0.5)*npc.wander*2;
+          }
+        }else if(npc.wait<=0){
+          var wstep=Math.min(wd,2.1*dt);
+          npc.mesh.position.x+=wx/wd*wstep;
+          npc.mesh.position.z+=wz/wd*wstep;
+          npc.mesh.rotation.y=Math.atan2(wx,wz);
+          moving=true;
+        }
       }
     }
     npc.x=npc.mesh.position.x; npc.z=npc.mesh.position.z;
-    animatePerson(npc.mesh,npc.phase,moving,0,false);
+    /* حركة العمل: ذراع تضرب/تحصد، وانحناء للفلاح، وهدوء النوم */
+    var atk=working?0.16+0.16*Math.abs(Math.sin(npc.phase*0.9)):0;
+    animatePerson(npc.mesh,sleeping?npc.phase*0.12:npc.phase,moving,atk,false);
+    npc.mesh.rotation.x=(working&&npc.job==="farm")?0.32+Math.sin(npc.phase*0.9)*0.14:0;
+    npc.mesh.position.y=sleeping?-0.28*npc.scale:0;
   });
   /* أقرب شخصية للتفاعل */
   K.nearNpc=null;
@@ -6394,7 +6553,8 @@ function updateNPCs(dt,now){
   }
   var prompt=k$("kPrompt");
   if(K.nearNpc&&!K.panel){
-    prompt.textContent=K.nearNpc.name+" — اضغط «تحدث / تفاعل» أو E";
+    prompt.textContent=K.nearNpc.name+(K.nearNpc.activity?" — "+K.nearNpc.activity:"")
+      +" · اضغط «تحدث / تفاعل» أو E";
     prompt.style.display="block";
   }else prompt.style.display="none";
 }
@@ -6557,6 +6717,8 @@ function updateKingdom(dt){
   }
   AudioSys.updateMusic(true);
   updateCamera(dt);
+  K._saveT=(K._saveT||0)+dt;
+  if(K._saveT>12&&K.mode==="city"){ K._saveT=0; saveKingdom(); }
   if(Math.floor(performance.now()/240)!==K._hudTick){
     K._hudTick=Math.floor(performance.now()/240);
     kHUD();
