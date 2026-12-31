@@ -40,4 +40,12 @@ assert.ok(html.includes("function refreshScrollHints()"), "scroll hint updater m
 assert.ok(html.includes(".k-panel{position:fixed"), "kingdom panel must use full viewport height");
 assert.ok(html.includes("#ovStart .panel{max-width:780px"), "start panel widened so weapons show");
 assert.ok(html.includes(".k-hud .k-title{line-height:1.55"), "kingdom title clipping fix missing");
+assert.ok(html.includes("function buildSky()"), "gradient sky dome missing");
+assert.ok(html.includes("function makeNile()"), "nile shader missing");
+assert.ok(html.includes("function updateEnv(dt)"), "environment updater missing");
+assert.ok(html.includes("K.birdWings"), "bird flocks missing");
+assert.ok(html.includes("function swayMat"), "wind sway missing");
+assert.ok(html.includes("function envTexture"), "procedural textures missing");
+assert.ok(html.includes("setDetail"), "person LOD missing");
+assert.ok(html.includes("env-v2"), "environment batch marker missing");
 console.log(`smoke ok: ${scripts.length} scripts, ${ids.length} unique ids`);
