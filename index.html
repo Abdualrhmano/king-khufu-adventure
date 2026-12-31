@@ -410,6 +410,59 @@
     .k-sheet{padding:14px}
     .k-sheet h2{font-size:1.55rem}
   }
+
+  /* ---------- إصلاح شكل: لوحات لا تخفي أسفلها وأزرار مدمجة ---------- */
+  .panel,.k-sheet{overscroll-behavior:contain;scrollbar-width:thin;
+    scrollbar-color:var(--gold) rgba(10,18,48,.35);scroll-padding-bottom:64px}
+  .panel::-webkit-scrollbar,.k-sheet::-webkit-scrollbar{width:10px}
+  .panel::-webkit-scrollbar-track,.k-sheet::-webkit-scrollbar-track{
+    background:rgba(10,18,48,.35);border-radius:999px}
+  .panel::-webkit-scrollbar-thumb,.k-sheet::-webkit-scrollbar-thumb{
+    background:linear-gradient(180deg,#ffd873,#b97f16);border-radius:999px;
+    border:2px solid rgba(10,18,48,.6)}
+  .panel.can-scroll-down::after,.k-sheet.can-scroll-down::after{
+    content:"مرّر لأسفل لرؤية الباقي ↓";position:sticky;bottom:6px;z-index:3;
+    display:block;width:fit-content;margin:10px auto 2px;pointer-events:none;
+    background:linear-gradient(180deg,#ffd873,#e9b949);color:#2b1a00;
+    font-weight:900;font-size:.82rem;border-radius:999px;padding:5px 16px;
+    box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  /* لوحة البداية أوسع وأقصر حتى تظهر أزرار الأسلحة والمراحل دون قصّ */
+  #ovStart .panel{max-width:780px;padding:16px 20px 14px}
+  #ovStart .panel .ankh{font-size:1.4rem}
+  #ovStart .panel h1{font-size:clamp(1.6rem,4.4vw,2.3rem);margin:.05em 0 .15em}
+  #ovStart .panel p{font-size:.92rem;line-height:1.6;margin:.25em 0}
+  #ovStart .btn{min-height:46px;padding:10px 22px;margin-top:6px}
+  #ovStart .weapon-row{margin-top:9px}
+  #ovStart .weapon-btn{min-height:46px;padding:6px 12px}
+  #ovStart .lvl-row{margin-top:9px}
+  #ovStart .lvl-btn{min-height:42px;padding:6px 12px}
+  #ovStart .controls-note{margin-top:8px;line-height:1.8}
+  /* شريط المملكة العلوي: العنوان لا يُضغط ولا تُقصّ حافته */
+  .k-hud{padding:6px 10px;gap:6px}
+  .k-hud .k-title{line-height:1.55;padding:1px 4px;white-space:nowrap;flex:none}
+  .k-res{min-height:30px;padding:2px 10px;font-size:.92rem}
+  /* أزرار المدينة مدمجة حتى لا تمتد لأسفل الصفحة */
+  #kCanvas{height:min(52dvh,540px)}
+  .k-actions{gap:6px;margin-top:8px}
+  .k-btn{min-height:42px;padding:8px 13px;font-size:.93rem}
+  .k-rts{gap:6px;margin-top:8px}
+  .k-rts .k-btn{min-height:38px;padding:6px 11px;font-size:.88rem}
+  .k-card button[data-empire="zero"]{
+    background:linear-gradient(180deg,#ffb08a,#e2603b);color:#3d1402}
+  /* اللوحات بكامل ارتفاع الشاشة عند قصرها حتى لا يُقصّ الأسفل */
+  @media (max-height:860px){
+    .overlay{position:fixed;inset:0;z-index:60;padding:12px;
+      padding-bottom:max(12px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+    .panel{max-height:calc(100dvh - 24px)}
+  }
+  .k-panel{position:fixed;inset:0;z-index:70;padding:12px;
+    padding-bottom:max(12px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .k-sheet{max-height:calc(100dvh - 24px)}
+  .k-sheet.can-scroll-down::after{bottom:64px}
+  @media (max-width:640px){
+    #kCanvas{height:min(52dvh,460px);min-height:320px}
+    .k-btn{min-height:40px;padding:7px 11px;font-size:.9rem}
+  }
 </style>
 </head>
 <body>
@@ -5250,6 +5303,7 @@ function buildKingdom(){
   buildNPCs();
   buildDailyMarkers();
   buildExpansionCity();
+  buildNamePlates();
   rebuildPlayerMesh();
   rebuildTraining();
   bindKingdomInput();
@@ -5651,7 +5705,7 @@ function buildDailyMarkers(){
   K.npcs.forEach(function(npc){
     if(!npc.job) return;
     var sp=new THREE.Sprite(dailyMarkerMats.offered);
-    sp.scale.set(0.85,0.85,1); sp.position.y=4.05; sp.visible=false;
+    sp.scale.set(0.85,0.85,1); sp.position.y=4.62; sp.renderOrder=11; sp.visible=false;
     npc.mesh.add(sp); npc.marker=sp;
   });
 }
@@ -5664,7 +5718,66 @@ function updateDailyMarkers(now){
     npc.marker.visible=true;
     npc.marker.material=found.q.status==="offered"?dailyMarkerMats.offered
       :(dailyReady(found.q,found.def)?dailyMarkerMats.ready:dailyMarkerMats.active);
-    npc.marker.position.y=4.05+Math.sin(now*2.4+npc.phase)*0.12;
+    npc.marker.position.y=4.62+Math.sin(now*2.4+npc.phase)*0.12;
+  });
+}
+/* لوحات أسماء السكان فوق رؤوسهم: خامة Canvas واحدة مشتركة لكل اسم،
+   وتظهر فقط قرب اللاعب وتتلاشى مع المسافة حفاظًا على الأداء،
+   وعلامة المهمة !/؟/✓ فوقها ومميزة عنها */
+var namePlateTexCache={},namePlateRedraws=[];
+function drawNamePlate(cv,name){
+  var g=cv.getContext("2d");
+  g.clearRect(0,0,cv.width,cv.height);
+  var r=44,x=6,y=10,w=cv.width-12,h=cv.height-20;
+  g.beginPath();
+  g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.arcTo(x+w,y,x+w,y+r,r);
+  g.lineTo(x+w,y+h-r);g.arcTo(x+w,y+h,x+w-r,y+h,r);
+  g.lineTo(x+r,y+h);g.arcTo(x,y+h,x,y+h-r,r);
+  g.lineTo(x,y+r);g.arcTo(x,y,x+r,y,r);g.closePath();
+  g.fillStyle="rgba(10,18,48,.78)";g.fill();
+  g.lineWidth=5;g.strokeStyle="rgba(233,185,73,.95)";g.stroke();
+  g.fillStyle="#ffe9a8";g.font="900 54px Cairo, sans-serif";
+  g.textAlign="center";g.textBaseline="middle";
+  g.fillText(name,cv.width/2,cv.height/2+3,cv.width-56);
+}
+function namePlateTexture(name){
+  if(namePlateTexCache[name]) return namePlateTexCache[name];
+  var cv=document.createElement("canvas");cv.width=512;cv.height=128;
+  drawNamePlate(cv,name);
+  var tex=new THREE.CanvasTexture(cv);
+  if(THREE.SRGBColorSpace) tex.colorSpace=THREE.SRGBColorSpace;
+  namePlateTexCache[name]=tex;
+  namePlateRedraws.push({cv:cv,name:name,tex:tex});
+  return tex;
+}
+function buildNamePlates(){
+  K.npcs.forEach(function(npc){
+    if(npc.namePlate) return;
+    var mat=new THREE.SpriteMaterial({map:namePlateTexture(npc.name),
+      transparent:true,depthTest:false,opacity:0});
+    var sp=new THREE.Sprite(mat);
+    var w=Math.min(3.4,Math.max(2.0,1.1+npc.name.length*0.14))/(npc.scale||1);
+    sp.scale.set(w,w*0.25,1);
+    sp.position.y=3.82;
+    sp.renderOrder=10;sp.visible=false;
+    npc.mesh.add(sp);npc.namePlate=sp;
+  });
+  if(document.fonts&&document.fonts.ready&&!buildNamePlates._fontHook){
+    buildNamePlates._fontHook=true;
+    document.fonts.ready.then(function(){
+      namePlateRedraws.forEach(function(e){
+        drawNamePlate(e.cv,e.name);e.tex.needsUpdate=true;});
+    });
+  }
+}
+function updateNamePlates(){
+  K.npcs.forEach(function(npc){
+    if(!npc.namePlate) return;
+    if(K.mode!=="city"){ npc.namePlate.visible=false; return; }
+    var d=Math.hypot(npc.x-K.playerPos.x,npc.z-K.playerPos.z);
+    if(d>34){ npc.namePlate.visible=false; return; }
+    npc.namePlate.visible=true;
+    npc.namePlate.material.opacity=d<24?0.96:0.96*(34-d)/10;
   });
 }
 function dailyPanelHTML(){
@@ -6082,7 +6195,22 @@ function closePanel(){
 function panelHTML(title,html){
   k$("kPanelTitle").textContent=title;
   k$("kPanelBody").innerHTML=html;
+  requestAnimationFrame(refreshScrollHints);
 }
+/* مؤشر «مرّر لأسفل» يظهر فقط حين يخفي التمرير محتوى سفليًا فعلًا */
+function refreshScrollHints(){
+  document.querySelectorAll(".panel,.k-sheet").forEach(function(el){
+    var more=el.scrollHeight>el.clientHeight+6
+      &&el.scrollTop+el.clientHeight<el.scrollHeight-10;
+    el.classList.toggle("can-scroll-down",more);
+  });
+}
+document.querySelectorAll(".panel,.k-sheet").forEach(function(el){
+  el.addEventListener("scroll",refreshScrollHints,{passive:true});
+});
+window.addEventListener("resize",refreshScrollHints);
+document.addEventListener("click",function(){ setTimeout(refreshScrollHints,60); });
+requestAnimationFrame(refreshScrollHints);
 function renderPanel(){
   if(!K.panel) return;
   var i,html="";
@@ -7370,6 +7498,7 @@ function updateNPCs(dt,now){
     gz.mesh.position.y=Math.abs(Math.sin(t*5))*0.12;
   });
   updateDailyMarkers(performance.now()/1000);
+  updateNamePlates();
   var prompt=k$("kPrompt");
   var site=(K.mode==="city"&&!K.panel)?empireNearSite():null;
   if(K.mode==="city"&&!K.panel&&festivalNear()){

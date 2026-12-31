@@ -32,4 +32,12 @@ assert.ok(html.includes("function updateFestival(dt)"), "seasonal festival proce
 assert.ok(html.includes("عيد الفيضان") && html.includes("عيد الحصاد"), "festival names missing");
 assert.ok(html.includes("InstancedMesh"), "instanced city detail missing");
 assert.ok(html.includes("K._frameEma"), "adaptive performance governor missing");
+assert.ok(html.includes("function buildNamePlates()"), "resident name plates missing");
+assert.ok(html.includes("function updateNamePlates()"), "name plate distance fade missing");
+assert.ok(html.includes("npc.marker.position.y=4.62"), "quest marker must sit above name plate");
+assert.ok(html.includes("can-scroll-down"), "scroll hint for clipped panels missing");
+assert.ok(html.includes("function refreshScrollHints()"), "scroll hint updater missing");
+assert.ok(html.includes(".k-panel{position:fixed"), "kingdom panel must use full viewport height");
+assert.ok(html.includes("#ovStart .panel{max-width:780px"), "start panel widened so weapons show");
+assert.ok(html.includes(".k-hud .k-title{line-height:1.55"), "kingdom title clipping fix missing");
 console.log(`smoke ok: ${scripts.length} scripts, ${ids.length} unique ids`);
