@@ -19,4 +19,8 @@ assert.ok(html.includes("function buildResidents()"), "daily-life residents miss
 assert.ok(html.includes("function npcRoutineTarget(npc)"), "npc daily routine missing");
 assert.ok(html.includes("يحرث ويحصد في حقل القمح"), "farmer routine missing");
 assert.ok(html.includes("يصطاد على ضفة النيل"), "fisher routine missing");
+assert.ok(html.includes("function empireAction(id)"), "empire actions missing");
+assert.ok(html.includes("رحلة الإمبراطورية"), "empire journey missing");
+assert.ok(html.includes("function startFromZero()"), "start from zero missing");
+assert.ok(html.includes("ابنِ درجة هرمك"), "pyramid building missing");
 console.log(`smoke ok: ${scripts.length} scripts, ${ids.length} unique ids`);

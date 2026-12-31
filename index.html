@@ -559,6 +559,7 @@
       <span class="k-res">طاقة <span class="k-bar energy"><i id="kEnergyFill"></i></span></span>
       <span class="k-res" id="kClock">نهار</span>
       <span class="k-res" id="kSeason">آخت · الفيضان</span>
+      <span class="k-res" id="kEmpireStage">من الصفر · مستوى ١</span>
     </div>
     <div class="k-stage" id="kStage">
       <canvas id="kCanvas" aria-label="مدينة فرعونية ثلاثية الأبعاد: تجول بالأسهم أو العصا الافتراضية، واسحب لتدوير الكاميرا، واضرب بحرف J واصد بحرف K وخاصة بحرف L"></canvas>
@@ -613,6 +614,7 @@
       <button class="k-btn alt" id="kActArmy" type="button">تجنيد الجنود</button>
       <button class="k-btn danger" id="kActWar" type="button">خريطة الحرب</button>
       <button class="k-btn" id="kActQuest" type="button">المهام والطعام</button>
+      <button class="k-btn teal" id="kActEmpire" type="button">رحلة الإمبراطورية</button>
       <button class="k-btn teal" id="kActCity" type="button">المدينة والمباني</button>
       <button class="k-btn alt" id="kActTech" type="button">التقنيات</button>
       <button class="k-btn danger" id="kActCampaign" type="button">الحملة والمقاطعات</button>
@@ -4262,9 +4264,9 @@ var MARKET=[
 ];
 var K={
   active:false,built:false,mode:"city",char:"khufu",
-  gold:0,wheat:200,rep:0,energy:100,hp:125,food:{bread:2,water:2,potion:1},
+  gold:0,wheat:0,rep:0,energy:100,hp:125,food:{bread:1,water:1,potion:0},
   owned:{weapon:0,armor:0,horse:0,cart:0},
-  army:{infantry:8,archer:4,spearman:4,chariot:0,priest:0},
+  army:{infantry:0,archer:0,spearman:0,chariot:0,priest:0},
   atkUp:0,defUp:0,wins:0,nationWins:{},lastCoins:0,started:false,
   questWheat:0,questDone:0,blessingCd:0,msgT:0,dayT:0.32,
   yaw:0,pitch:0.54,dist:16,keys:{},joy:{x:0,y:0,on:false},
@@ -4274,7 +4276,8 @@ var K={
   colliders:[],trainingGroup:null,playerMesh:null,playerPos:null,faceYaw:Math.PI,
   walkPhase:0,atkAnim:0,ambientT:3,panel:null,nearNpc:null,day:1,hungryArmy:false,
   buildings:{farm:0,barracks:0,market:0,temple:0},rally:null,quality:"high",
-  stone:120,papyrus:40,formation:"line",group:"all",seenIntro:false,dlg:null,voiceMuted:false
+  stone:0,papyrus:0,formation:"line",group:"all",seenIntro:false,dlg:null,voiceMuted:false,
+  empire:null,empireGroup:null,empireCd:0,empireConfirmZero:false
 };
 function kAr(n){ return arNum(Math.round(n)); }
 function charDef(){ return CHARS[K.char]; }
@@ -4318,6 +4321,9 @@ function kHUD(){
     seasonEl.textContent=seasonDef().name+" · "+seasonDef().short
       +(K.buildQueue&&K.buildQueue.length?" · بناء "+kAr(K.buildQueue.length)+"/"+kAr(buildSlots()):"")
       +(K.march?" · مسيرة إلى "+provinceDef(K.march.province).name:"");
+  var es=k$("kEmpireStage");
+  if(es&&typeof empireStageDef==="function"){ var st=empireStageDef();
+    es.textContent=st.name+" · مستوى "+kAr(empireLevel())+" · "+st.goal; }
   k$("kHpFill").style.width=clamp(K.hp/charDef().hp*100,0,100)+"%";
   k$("kEnergyFill").style.width=clamp(K.energy,0,100)+"%";
 }
@@ -4620,6 +4626,7 @@ function buildCity(){
     scene.add(hit);
     K.clickTargets.push(hit);
   });
+  buildEmpireSites();
   buildBattlefield();
 }
 function buildBattlefield(){
@@ -4751,6 +4758,12 @@ function makePerson(o){
   });
   var mouth=box(0.13,0.035,0.04,mat(0x8a463c,0.6),0,2.47,0.28,g);
   mouth.scale.x=1;
+  var lip=box(0.1,0.025,0.03,mat(0xa85a4c,0.55),0,2.435,0.285,g);
+  [-1,1].forEach(function(side){
+    var cheek=sph(0.09,skin,side*0.19,2.56,0.2,g); cheek.scale.set(1,0.75,0.55);
+    var lid=box(0.11,0.02,0.03,skin,side*0.115,2.755,0.285,g);
+    lid.name="eyelid";
+  });
   if(o.beard){
     var beard=sph(0.23,mat(0x241610,0.95),0,2.42,0.13,g);
     beard.scale.set(0.95,0.85,0.75);
@@ -4831,12 +4844,21 @@ function makePerson(o){
   var blob=new THREE.Mesh(new THREE.CircleGeometry(0.62,18),
     new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.26,depthWrite:false}));
   blob.rotation.x=-Math.PI/2; blob.position.y=0.04; g.add(blob);
-  g.userData={legL:legL,legR:legR,armL:armL,armR:armR};
+  g.userData={legL:legL,legR:legR,armL:armL,armR:armR,mouth:mouth,lip:lip,head:head,
+    talkSeed:Math.random()*10};
   g.traverse(function(m){ if(m.isMesh){ m.castShadow=true; } });
   return g;
 }
 function animatePerson(mesh,phase,moving,atkAnim,blocking){
   var u=mesh.userData; if(!u||!u.legL) return;
+  var now=performance.now()/1000+u.talkSeed;
+  var blink=(now%3.7)<0.09?0.15:1;
+  mesh.traverse(function(m){ if(m.name==="eyelid") m.scale.y=blink; });
+  var talking=mesh===K.nearNpcMesh;
+  if(u.mouth) u.mouth.scale.y=talking?1+Math.abs(Math.sin(now*9))*1.8:1;
+  if(u.lip) u.lip.position.y=talking?2.435-Math.abs(Math.sin(now*9))*0.018:2.435;
+  if(u.head){ u.head.rotation.z=moving?Math.sin(phase)*0.045:Math.sin(now*0.7)*0.02;
+    u.head.rotation.x=moving?0.05+Math.sin(phase*2)*0.02:0; }
   var swing=moving?Math.sin(phase)*0.72:Math.sin(phase*0.24)*0.05;
   u.legL.rotation.x=swing; u.legR.rotation.x=-swing;
   u.armL.rotation.x=blocking?-1.25:-swing*0.8;
@@ -5066,6 +5088,203 @@ function resizeKingdom(){
   camera.updateProjectionMatrix();
 }
 window.addEventListener("resize",function(){ if(K.active) resizeKingdom(); });
+/* ===== رحلة الإمبراطورية: من الصفر إلى هرم ودولة ===== */
+var EMPIRE_STAGES=[
+ {id:"zero",name:"من الصفر",goal:"احصد ٣ واصطد ٢ واقطع حجرًا ٢٠"},
+ {id:"home",name:"بيت على النيل",goal:"ابنِ بيتك عند العلامة غرب الميدان"},
+ {id:"farm",name:"مزرعة الواحة",goal:"وسّع مزرعتك مرتين واحصد ٨"},
+ {id:"army",name:"جيش مصر",goal:"جنّد ١٢ جنديًا واصنع طريقًا"},
+ {id:"kingdom",name:"مملكة خوفو",goal:"استولِ على ٥ مقاطعات وابنِ ٣ درجات هرم"},
+ {id:"empire",name:"إمبراطورية الشمس",goal:"٩ مقاطعات وهرم كامل و٣ انتصارات"}
+];
+function ensureEmpire(){
+  if(!K.empire) K.empire={xp:0,home:0,farmPlot:0,road:0,pyramid:0,fish:0,harvests:0,hunts:0,quarried:0,zeroStarted:false,rewarded:{}};
+  return K.empire;
+}
+function empireLevel(){ ensureEmpire(); return Math.min(20,1+Math.floor(Math.sqrt(K.empire.xp/60))); }
+function empireStageIndex(){
+  ensureEmpire(); ensureExpansion();
+  var e=K.empire, prov=Object.keys(K.provinces||{}).length;
+  var stage=0;
+  if(e.home>=1) stage=1; else return stage;
+  if(e.farmPlot>=2&&e.harvests>=8) stage=2; else return stage;
+  if(armyTotal()>=12&&e.road>=1) stage=3; else return stage;
+  if(prov>=5&&e.pyramid>=3) stage=4; else return stage;
+  if(prov>=9&&e.pyramid>=5&&K.wins>=3) stage=5;
+  return stage;
+}
+function empireStageDef(){ return EMPIRE_STAGES[empireStageIndex()]; }
+function empireGain(xp,msg){
+  ensureEmpire(); var before=empireLevel(), stageBefore=empireStageIndex();
+  K.empire.xp+=xp;
+  if(empireLevel()>before){ K.rep+=2; kMsg("مستوى جديد! صرت مستوى "+kAr(empireLevel())+" في رحلة الإمبراطورية (+٢ سمعة).",4); AudioSys.checkpoint(); }
+  else if(msg) kMsg(msg,3.6);
+  if(empireStageIndex()>stageBefore){
+    var st=empireStageDef(); K.gold+=50; K.rep+=5;
+    kMsg("مرحلة جديدة: "+st.name+"! مكافأة ٥٠ ذهبًا و٥ سمعة. الهدف: "+st.goal,5);
+    AudioSys.horn();
+  }
+  kHUD(); saveKingdom();
+}
+function buildEmpireSites(){
+  ensureEmpire();
+  if(K.empireGroup) scene.remove(K.empireGroup);
+  var g=new THREE.Group(); scene.add(g); K.empireGroup=g;
+  var e=K.empire;
+  var plot=new THREE.Mesh(new THREE.CircleGeometry(4.2,24),mat(e.home?0xc7a05e:0xe9d9a8,1));
+  plot.rotation.x=-Math.PI/2; plot.position.set(-18,0.05,40); plot.receiveShadow=true; g.add(plot);
+  if(e.home>=1){
+    box(5.4,2.6,4.6,MATS.mud,-18,1.3,40,g);
+    box(6,0.4,5.2,MATS.woodDark,-18,2.85,40,g);
+    box(1.1,1.9,0.16,MATS.dark,-18,0.95,42.36,g);
+    cyl(0.09,0.11,2.6,MATS.woodDark,-15.6,1.3,42.2,g,7);
+    sph(0.2,MATS.gold,-15.6,2.75,42.2,g);
+    if(e.home>=2){ box(3.4,1.8,3.2,MATS.mud,-13.8,0.9,39,g); box(3.9,0.35,3.7,MATS.woodDark,-13.8,2,39,g); }
+  }else{
+    [[-20.5,38],[-15.5,38],[-20.5,42],[-15.5,42]].forEach(function(p){
+      cyl(0.09,0.11,1.5,MATS.woodDark,p[0],0.75,p[1],g,7); });
+    box(5.4,0.12,0.18,MATS.gold,-18,1.45,38,g); box(5.4,0.12,0.18,MATS.gold,-18,1.45,42,g);
+  }
+  for(var f=0;f<e.farmPlot;f++){
+    var row=new THREE.Mesh(new THREE.PlaneGeometry(20,2.6),mat(f%2?0x7fae4a:0x9cbf57,1));
+    row.rotation.x=-Math.PI/2; row.position.set(-29,0.055+f*0.004,22.5-f*3); row.receiveShadow=true; g.add(row);
+    for(var c=0;c<8;c++) cone(0.32,1.0,mat(0xe9c25e,0.85),-37+c*2.3,0.55,22.5-f*3,g,7);
+  }
+  for(var r=0;r<e.road*4;r++){
+    var t=r/15, x=lerp(-8,-42,t), z=lerp(34,-8,t);
+    var slab=box(3.2,0.14,2.2,r%2?MATS.stone:MATS.stoneDark,x,0.08,z,g);
+    slab.rotation.y=Math.atan2(-34,-42)+Math.PI/2;
+  }
+  var base=new THREE.Mesh(new THREE.CircleGeometry(9,28),mat(0xe2c078,1));
+  base.rotation.x=-Math.PI/2; base.position.set(-44,0.045,-22); base.receiveShadow=true; g.add(base);
+  for(var tier=0;tier<e.pyramid;tier++){
+    var w=15-tier*2.7, h=2.1;
+    box(w,h,w,tier%2?MATS.stone:MATS.mud,-44,h/2+tier*h,-22,g);
+    for(var s=0;s<4;s++) box(w*0.92,0.18,0.3,MATS.stoneDark,-44,tier*h+h-0.1,-22+(s-1.5)*(w/4),g);
+  }
+  if(e.pyramid>=5){
+    var capstone=cone(2.4,2.2,MATS.gold,-44,11.6,-22,g,4); capstone.rotation.y=Math.PI/4;
+    sph(0.55,MATS.gold,-44,13.1,-22,g);
+  }
+  K.empireFish=[];
+  for(var i=0;i<5;i++){
+    var fish=new THREE.Group(); fish.position.set(48+i*2.2,0.25,-14+i*7); g.add(fish);
+    var body=sph(0.42,mat(0x7fb6c9,0.5,0.3),0,0,0,fish); body.scale.set(0.55,0.5,1.5);
+    cone(0.3,0.7,mat(0x4a8aa8,0.6),0,0.05,-0.75,fish,6).rotation.x=-Math.PI/2;
+    K.empireFish.push({mesh:fish,phase:i*1.3,baseZ:-14+i*7});
+  }
+  K.empireGazelles=[];
+  for(var gi=0;gi<3;gi++){
+    var gz=new THREE.Group(); gz.position.set(-6+gi*7,0,44-gi*2); g.add(gz);
+    var gb=sph(0.55,mat(0xc98a4a,0.9),0,0.95,0,gz); gb.scale.set(0.7,0.75,1.45);
+    cyl(0.11,0.16,0.8,mat(0xc98a4a,0.9),0,1.45,0.75,gz,7).rotation.x=0.5;
+    box(0.28,0.34,0.55,mat(0xd9a05e,0.9),0,1.85,1.0,gz);
+    [-0.12,0.12].forEach(function(off){
+      cone(0.05,0.55,MATS.dark,off,2.3,0.95,gz,5);
+      cyl(0.05,0.04,0.95,mat(0xb87a3e,0.9),off,0.48,0.42,gz,6);
+      cyl(0.05,0.04,0.95,mat(0xb87a3e,0.9),off,0.48,-0.42,gz,6);
+    });
+    K.empireGazelles.push({mesh:gz,phase:gi*2.1,homeX:-6+gi*7,homeZ:44-gi*2,cool:0});
+  }
+}
+function empireSites(){
+  ensureEmpire(); var e=K.empire;
+  return [
+   {id:"harvest",x:-29,z:33,r:7,label:"احصد القمح بيدك (+قمح وخبرة)"},
+   {id:"fish",x:44,z:0,r:6,label:"اصطد سمك النيل (+طعام وذهب)"},
+   {id:"quarry",x:-42,z:-13,r:6,label:"اقطع حجرًا من المحجر (+حجر)"},
+   {id:"hunt",x:0,z:43,r:8,label:"اصطد غزالًا (+طعام وسمعة)"},
+   {id:"home",x:-18,z:40,r:5.5,label:e.home?"طوّر بيتك (٤٠ حجرًا)":"ابنِ بيتك الأول (٣٠ حجرًا + ٢٠ قمحًا)"},
+   {id:"farm",x:-29,z:24,r:6,label:"وسّع مزرعتك (٢٥ ذهبًا + ١٠ حجر)"},
+   {id:"road",x:-24,z:14,r:7,label:"مدّ الطريق الملكي (٣٠ حجرًا)"},
+   {id:"pyramid",x:-36,z:-22,r:7,label:e.pyramid>=5?"هرمك اكتمل بقمة ذهبية":"ابنِ درجة هرمك ("+kAr(40+e.pyramid*30)+" حجرًا)"}
+  ];
+}
+function empireNearSite(){
+  if(K.mode!=="city"||!K.playerPos) return null;
+  var best=null,bd=1e9;
+  empireSites().forEach(function(site){
+    var d=Math.hypot(site.x-K.playerPos.x,site.z-K.playerPos.z);
+    if(d<site.r&&d<bd){ bd=d; best=site; }
+  });
+  return best;
+}
+function empireAction(id){
+  ensureEmpire(); ensureExpansion();
+  if(K.empireCd>0) return deny("يدك ما زالت تعمل… انتظر لحظة.");
+  var e=K.empire; K.empireCd=1.1; K.atkAnim=0.32;
+  if(id==="harvest"){ e.harvests++; K.wheat+=14; K.questWheat=Math.min(5,K.questWheat+1);
+    empireGain(12,"حصاد بيدك: +١٤ قمحًا. حصادك الكلي "+kAr(e.harvests)+"."); }
+  else if(id==="fish"){ e.fish++; K.food.bread+=1; K.gold+=6;
+    empireGain(12,"سمكة نيل في الشبكة: +خبز و٦ ذهب. صيدك "+kAr(e.fish)+"."); }
+  else if(id==="quarry"){ e.quarried+=12; K.stone+=12;
+    empireGain(10,"قطعت حجرًا من المحجر: +١٢ حجرًا لبناء بيتك وهرمك."); }
+  else if(id==="hunt"){ e.hunts++; K.food.bread+=2; K.rep+=1;
+    empireGain(16,"صيد ناجح: +٢ خبز وسمعة. صيدك البري "+kAr(e.hunts)+"."); }
+  else if(id==="home"){
+    var cost=e.home?{stone:40,wheat:0}:{stone:30,wheat:20};
+    if(K.stone<cost.stone||K.wheat<cost.wheat) return deny("بيتك يحتاج "+kAr(cost.stone)+" حجرًا"+(cost.wheat?" و"+kAr(cost.wheat)+" قمحًا":"")+" — اقطع من المحجر واحصد أولًا.");
+    K.stone-=cost.stone; K.wheat-=cost.wheat; e.home=Math.min(2,e.home+1); buildEmpireSites();
+    empireGain(60,e.home>=2?"بيتك صار دارًا بملحق ضيوف.":"بنيت بيتك الأول على النيل! من الصفر إلى سقف يحميك.");
+  }
+  else if(id==="farm"){
+    if(e.farmPlot>=4) return deny("مزرعتك بلغت أقصى توسعة في هذه الدفعة.");
+    if(K.gold<25||K.stone<10) return deny("توسعة المزرعة تحتاج ٢٥ ذهبًا و١٠ حجر.");
+    K.gold-=25; K.stone-=10; e.farmPlot++; K.buildings.farm=Math.max(K.buildings.farm,Math.min(3,e.farmPlot));
+    buildEmpireSites(); empireGain(45,"مزرعتك اتسعت صفًا أخضر جديدًا على ضفة الواحة.");
+  }
+  else if(id==="road"){
+    if(e.road>=4) return deny("الطريق الملكي وصل إلى موقع الهرم كاملًا.");
+    if(K.stone<30) return deny("مدّ الطريق يحتاج ٣٠ حجرًا من المحجر.");
+    K.stone-=30; e.road++; buildEmpireSites();
+    empireGain(40,"بلاطات حجرية جديدة في الطريق الملكي نحو هرمك.");
+  }
+  else if(id==="pyramid"){
+    if(e.pyramid>=5) return deny("هرمك مكتمل وقمته ذهبية تلمع فوق طيبة.");
+    var pc=40+e.pyramid*30;
+    if(K.stone<pc) return deny("درجة الهرم التالية تحتاج "+kAr(pc)+" حجرًا — المحجر غرب المعبد.");
+    K.stone-=pc; e.pyramid++; buildEmpireSites();
+    empireGain(80,"درجة هرم جديدة ارتفعت! هرمك الآن "+kAr(e.pyramid)+" من ٥ درجات.");
+  }
+  kHUD(); saveKingdom(); return true;
+}
+function startFromZero(){
+  ensureEmpire(); ensureExpansion();
+  K.gold=0; K.wheat=0; K.stone=0; K.papyrus=0; K.rep=0; K.wins=0; K.day=1; K.dayT=0.32;
+  K.food={bread:1,water:1,potion:0,feast:0};
+  K.army={infantry:0,archer:0,spearman:0,chariot:0,priest:0};
+  Object.keys(K.buildings).forEach(function(k){ K.buildings[k]=0; });
+  K.tech={econ:0,army:0,urban:0}; K.provinces={memphis:true,asyut:true,thebes:true};
+  K.missionsDone={}; K.questWheat=0; K.questDone=0;
+  K.empire={xp:0,home:0,farmPlot:0,road:0,pyramid:0,fish:0,harvests:0,hunts:0,quarried:0,zeroStarted:true,rewarded:{}};
+  K.empireConfirmZero=false;
+  if(K.playerPos){ K.playerPos.x=0; K.playerPos.z=16; }
+  buildEmpireSites(); rebuildTraining(); kHUD(); saveKingdom();
+  kMsg("بدأت من الصفر: لا ذهب ولا جيش ولا بيت. احصد واصطد واقطع الحجر، ثم ابنِ بيتك.",5);
+  AudioSys.horn();
+}
+function empirePanelHTML(){
+  ensureEmpire(); ensureExpansion();
+  var e=K.empire, idx=empireStageIndex(), prov=Object.keys(K.provinces||{}).length;
+  var html="<p>رحلتك من <b>الصفر</b> إلى <b>إمبراطورية الشمس</b>: احصد واصطد بيدك، ابنِ بيتك ومزرعتك وطريقك وهرمك، جنّد جيشك، وحارب واستولِ على المقاطعات حتى أعلى مرحلة. مستواك <b>"
+    +kAr(empireLevel())+"</b> من ٢٠ · خبرة <b>"+kAr(e.xp)+"</b></p><div class='k-grid'>";
+  EMPIRE_STAGES.forEach(function(st,i){
+    html+="<div class='k-card"+(i<idx?" done":i===idx?" current":"")+"'><b>"+kAr(i+1)+". "+st.name
+      +(i<idx?" ✓":i===idx?" ← أنت هنا":"")+"</b><span>"+st.goal+"</span></div>";
+  });
+  html+="</div><div class='k-grid'>"
+    +"<div class='k-card'><b>أعمال يدك</b><span>حصاد "+kAr(e.harvests)+" · صيد سمك "+kAr(e.fish)
+    +" · صيد بري "+kAr(e.hunts)+" · حجر مقطوع "+kAr(e.quarried)+"</span>"
+    +"<span class='k-cost'>اقترب من الحقل أو النيل أو المحجر أو الغزلان واضغط E</span></div>"
+    +"<div class='k-card'><b>ما بنيته</b><span>بيت مستوى "+kAr(e.home)+" · مزرعة "+kAr(e.farmPlot)
+    +" · طريق "+kAr(e.road)+"/٤ · هرم "+kAr(e.pyramid)+"/٥ درجات</span>"
+    +"<span class='k-cost'>جيشك "+kAr(armyTotal())+" · مقاطعاتك "+kAr(prov)+" · انتصاراتك "+kAr(K.wins)+"</span></div>"
+    +"<div class='k-card'><b>ابدأ من الصفر</b><span>تصفير الذهب والجيش والمباني والمقاطعات والبدء بلا شيء. حفظك الحالي سيُستبدل.</span>"
+    +"<button type='button' data-empire='zero'>"+(K.empireConfirmZero?"اضغط مرة أخرى للتأكيد":"ابدأ من الصفر")+"</button></div>"
+    +"</div>";
+  return html;
+}
+
 /* حفظ دائم لتقدم المملكة على جهاز اللاعب */
 var K_SAVE_KEY="khufu-kingdom-save-v1";
 function saveKingdom(){
@@ -5075,7 +5294,7 @@ function saveKingdom(){
       food:K.food,owned:K.owned,army:K.army,buildings:K.buildings,day:K.day,dayT:K.dayT,
       stone:K.stone,papyrus:K.papyrus,wins:K.wins,questDone:K.questDone,atkUp:K.atkUp,defUp:K.defUp,
       tech:K.tech,provinces:K.provinces,missionsDone:K.missionsDone,relations:K.relations,
-      civilDone:K.civilDone,seenIntro:K.seenIntro,formation:K.formation};
+      civilDone:K.civilDone,seenIntro:K.seenIntro,formation:K.formation,empire:K.empire};
     localStorage.setItem(K_SAVE_KEY,JSON.stringify(data));
   }catch(e){}
 }
@@ -5088,7 +5307,7 @@ function loadKingdomSave(){
     ensureExpansion();
     ["char","gold","wheat","rep","energy","hp","food","owned","army","buildings","day","dayT",
      "stone","papyrus","wins","questDone","atkUp","defUp","tech","provinces","missionsDone",
-     "relations","civilDone","seenIntro","formation"].forEach(function(k){
+     "relations","civilDone","seenIntro","formation","empire"].forEach(function(k){
       if(d[k]!=null) K[k]=d[k];
     });
     K.started=true;
@@ -5103,13 +5322,16 @@ function enterKingdom(){
     kMsg("عدت إلى مملكتك المحفوظة يا "+charDef().name+" — اليوم "+kAr(K.day)+" في طيبة.",4);
   }else if(!K.started){
     K.started=true;
-    K.gold=300+game.coins;
+    K.gold=0; K.wheat=0; K.stone=0; K.papyrus=0;
+    K.army={infantry:0,archer:0,spearman:0,chariot:0,priest:0};
+    ensureEmpire().zeroStarted=true;
     K.lastCoins=game.coins;
   }else if(game.coins>K.lastCoins){
     K.gold+=game.coins-K.lastCoins;
     K.lastCoins=game.coins;
   }
-  ensureExpansion();
+  ensureExpansion(); ensureEmpire();
+  if(K.built) buildEmpireSites();
   K.active=true;
   game.state="menu";
   document.querySelector(".hud").style.display="none";
@@ -5119,7 +5341,7 @@ function enterKingdom(){
   k$("kingdom").classList.add("on");
   resizeKingdom();
   kHUD();
-  kMsg("أهلًا بك في طيبة يا "+charDef().name+"! ابنِ المدينة، ابحث التقنيات، ووسّع الحملة عبر المقاطعات حتى قادش.",5);
+  kMsg("أهلًا بك في طيبة يا "+charDef().name+"! تبدأ من الصفر: احصد واصطد واقطع الحجر، ابنِ بيتك ومزرعتك وهرمك، ثم جيشك وإمبراطوريتك.",5);
   AudioSys.horn();
   requestAnimationFrame(kingdomFrame);
   if(!K.seenIntro) setTimeout(function(){ if(K.active&&K.mode==="city") startDialogue(); },450);
@@ -5232,6 +5454,7 @@ function bindKingdomInput(){
   k$("kActArmy").addEventListener("click",function(){ openPanel("army"); });
   k$("kActWar").addEventListener("click",function(){ openPanel("war"); });
   k$("kActQuest").addEventListener("click",function(){ openPanel("quest"); });
+  k$("kActEmpire").addEventListener("click",function(){ openPanel("empire"); });
   k$("kPanelClose").addEventListener("click",closePanel);
   var orderBtns=document.querySelectorAll("[data-order]");
   for(var i=0;i<orderBtns.length;i++) orderBtns[i].addEventListener("click",function(){
@@ -5363,6 +5586,14 @@ function renderPanel(){
     bindPanelButtons("[data-recruit]",function(el){ recruit(el.getAttribute("data-recruit"),1); renderPanel(); });
     bindPanelButtons("[data-recruit5]",function(el){ recruit(el.getAttribute("data-recruit5"),5); renderPanel(); });
     bindPanelButtons("[data-upgrade]",function(el){ upgradeArmy(el.getAttribute("data-upgrade")); renderPanel(); });
+  }else if(K.panel==="empire"){
+    panelHTML("رحلة الإمبراطورية — من الصفر إلى الهرم",empirePanelHTML());
+    bindPanelButtons("[data-empire]",function(el){
+      if(el.getAttribute("data-empire")==="zero"){
+        if(!K.empireConfirmZero){ K.empireConfirmZero=true; renderPanel(); return; }
+        startFromZero(); renderPanel();
+      }
+    });
   }else if(K.panel==="quest"){
     html="<p>حياة طيبة: اجمع سنابل القمح الذهبية من الحقل غرب المدينة، وسلّم ٥ سنابل في السوق مقابل ذهب وسمعة. كُل واشرب لاستعادة الطاقة، وزر كاهن آمون عند المعبد للبركة.</p>"
       +"<div class='k-grid'>"
@@ -5563,9 +5794,11 @@ function eatFeast(){
 }
 function interact(){
   if(K.panel){ closePanel(); return; }
+  var site=empireNearSite();
+  if(site&&K.mode==="city"){ empireAction(site.id); return; }
   var npc=K.nearNpc;
   if(!npc){
-    kMsg("اقترب من تاجر أو كاهن أو قائد الحرس أو أحد أهل طيبة ثم تحدث.",2.8);
+    kMsg("اقترب من أهل طيبة للكلام، أو من الحقل والنيل والمحجر والغزلان ومواقع البناء للعمل بيدك.",2.8);
     return;
   }
   AudioSys.init(); AudioSys.click();
@@ -6551,8 +6784,25 @@ function updateNPCs(dt,now){
       if(d<bd){ bd=d; K.nearNpc=npc; }
     });
   }
+  K.nearNpcMesh=K.nearNpc?K.nearNpc.mesh:null;
+  if(K.empireCd>0) K.empireCd-=dt;
+  (K.empireFish||[]).forEach(function(f){
+    f.mesh.position.y=0.25+Math.abs(Math.sin(performance.now()/420+f.phase))*0.55;
+    f.mesh.rotation.x=Math.sin(performance.now()/420+f.phase)*0.5;
+  });
+  (K.empireGazelles||[]).forEach(function(gz){
+    var t=performance.now()/1000+gz.phase;
+    gz.mesh.position.x=gz.homeX+Math.sin(t*0.35)*3.2;
+    gz.mesh.position.z=gz.homeZ+Math.cos(t*0.27)*1.4;
+    gz.mesh.rotation.y=Math.cos(t*0.35)>0?Math.PI/2:-Math.PI/2;
+    gz.mesh.position.y=Math.abs(Math.sin(t*5))*0.12;
+  });
   var prompt=k$("kPrompt");
-  if(K.nearNpc&&!K.panel){
+  var site=(K.mode==="city"&&!K.panel)?empireNearSite():null;
+  if(site){
+    prompt.textContent=site.label+" · اضغط «تحدث / تفاعل» أو E";
+    prompt.style.display="block";
+  }else if(K.nearNpc&&!K.panel){
     prompt.textContent=K.nearNpc.name+(K.nearNpc.activity?" — "+K.nearNpc.activity:"")
       +" · اضغط «تحدث / تفاعل» أو E";
     prompt.style.display="block";
@@ -8939,7 +9189,10 @@ window.KhufuKingdom={
       engines:(K.engines||[]).map(function(e){return e.kind;}),
       battleType:K.battle?K.battle.type:null,
       objective:K.battle?K.battle.objective:null,
-      npcCount:(K.npcs||[]).length};
+      npcCount:(K.npcs||[]).length,
+      empire:JSON.parse(JSON.stringify(ensureEmpire())),
+      empireStage:empireStageDef().id,empireLevel:empireLevel(),
+      empireSite:(function(){ var s=empireNearSite(); return s?s.id:null; })()};
   },
   enter:enterKingdom,exit:exitKingdom,
   switchChar:switchChar,buy:buyMarket,sell:sellMarket,
@@ -8977,6 +9230,7 @@ window.KhufuKingdom={
   killEnemies:function(){
     K.units.slice().forEach(function(u){ if(u.side==="enemy"&&u.alive) damageUnit(u,99999,true); });
   },
+  empireAction:empireAction,startFromZero:startFromZero,
   buildingDefs:function(){ return BUILDING_DEFS.map(function(b){return b.id;}); },
   provinceDefs:function(){ return PROVINCES.map(function(p){return p.id;}); },
   missionDefs:function(){ return MISSIONS.map(function(m){return {id:m.id,type:m.type,char:m.char};}); }
