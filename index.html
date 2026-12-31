@@ -1151,6 +1151,50 @@ var player = {
 var input = {left:false,right:false,jump:false,run:false,down:false,jumpPressed:false,
   attack:false,attackPressed:false,dash:false,dashPressed:false,special:false,specialPressed:false};
 
+/* حفظ دائم لتقدم المغامرة على جهاز اللاعب: نجوم وعملات وجعارين وقدرات وأسلحة وترقيات */
+var ADV_SAVE_KEY="khufu-adventure-save-v1";
+var advSaveTimer=0;
+function saveAdventure(){
+  try{
+    localStorage.setItem(ADV_SAVE_KEY,JSON.stringify({v:1,
+      coins:Math.max(0,Math.round(game.coins)),scarabs:Math.max(0,game.scarabs),
+      totalScarabs:Math.max(0,game.totalScarabs,game.scarabs),bestStars:game.bestStars.slice(0,6),
+      abilities:game.abilities,weapon:game.weapon,upgrades:game.upgrades,
+      chosenLevel:game.chosenLevel,quality:game.quality,muted:!!AudioSys.muted}));
+  }catch(e){}
+}
+function saveAdventureSoon(){
+  if(advSaveTimer) return;
+  advSaveTimer=setTimeout(function(){ advSaveTimer=0; saveAdventure(); },1500);
+}
+function loadAdventureSave(){
+  try{
+    var raw=localStorage.getItem(ADV_SAVE_KEY);
+    if(!raw) return false;
+    var d=JSON.parse(raw);
+    if(!d||d.v!==1) return false;
+    if(typeof d.coins==="number") game.coins=Math.max(0,Math.round(d.coins));
+    if(typeof d.scarabs==="number") game.scarabs=Math.max(0,Math.round(d.scarabs));
+    if(typeof d.totalScarabs==="number") game.totalScarabs=Math.max(0,Math.round(d.totalScarabs));
+    if(Array.isArray(d.bestStars))
+      for(var i=0;i<6;i++) game.bestStars[i]=Math.max(0,Math.min(3,Math.round(d.bestStars[i]||0)));
+    if(d.abilities&&typeof d.abilities==="object")
+      Object.keys(d.abilities).forEach(function(k){ if(abilityNode(k)) game.abilities[k]=true; });
+    if(WEAPONS[d.weapon]) game.weapon=d.weapon;
+    if(d.upgrades&&typeof d.upgrades==="object")
+      ["heart","damage","energy","dash"].forEach(function(k){
+        if(typeof d.upgrades[k]==="number")
+          game.upgrades[k]=Math.max(0,Math.min(3,Math.round(d.upgrades[k]))); });
+    if(d.quality==="low"||d.quality==="high") game.quality=d.quality;
+    if(d.muted) AudioSys.setMuted(true);
+    game.chosenLevel=(typeof d.chosenLevel==="number"&&d.chosenLevel>=0&&d.chosenLevel<6
+      &&levelUnlocked(Math.round(d.chosenLevel)))?Math.round(d.chosenLevel):0;
+    return true;
+  }catch(e){ return false; }
+}
+window.addEventListener("beforeunload",saveAdventure);
+document.addEventListener("visibilitychange",function(){ if(document.hidden) saveAdventure(); });
+
 function loadLevel(idx, keepTotals){
   game.levelIndex=idx;
   game.level=LEVEL_BUILDERS[idx]();
@@ -1261,6 +1305,7 @@ function setWeapon(k){
   if(!WEAPONS[k]) return false;
   AudioSys.init(); AudioSys.click();
   game.weapon=k;
+  saveAdventureSoon();
   updateWeaponUI();
   if(game.state==="playing")
     game.floaters.push({x:player.x+player.w/2,y:player.y-22,text:WEAPONS[k].name,t:0,color:"#ffe9a8"});
@@ -1306,6 +1351,7 @@ function buyAbility(key){
   if(key==="a1") game.hearts=Math.min(maxHearts(),game.hearts+1);
   if(key==="a4") game.shieldReady=true;
   AudioSys.scarab();
+  saveAdventure();
   updateHUD(); updateTree();
   return true;
 }
@@ -1362,7 +1408,7 @@ function buyUpgrade(key){
   if(game.upgrades[key]>=it.max||game.coins<it.cost){ AudioSys.deny(); return false; }
   game.coins-=it.cost; game.upgrades[key]++;
   if(key==="heart") game.hearts=maxHearts();
-  AudioSys.buy(); updateHUD(); updateShop();
+  AudioSys.buy(); saveAdventure(); updateHUD(); updateShop();
   return true;
 }
 var overlays={menu:"ovStart",paused:"ovPause",levelDone:"ovLevelDone",over:"ovOver",win:"ovWin",tree:"ovTree"};
@@ -1423,6 +1469,8 @@ function completeLevel(){
   game.lastStars=result;
   if(result.count>game.bestStars[game.levelIndex])
     game.bestStars[game.levelIndex]=result.count;
+  if(game.levelIndex+1<6) game.chosenLevel=game.levelIndex+1;
+  saveAdventure();
   updateLevelStars();
   addScore(500,game.level.gateX,GY-170,"+٥٠٠");
   burst(game.level.gateX,GY-110,"#ffd873",42,260);
@@ -2426,7 +2474,7 @@ function update(dt){
     if(c.taken) continue;
     var dx=c.x-pcx, dy=c.y-pcy;
     if(dx*dx+dy*dy<44*44){
-      c.taken=true; game.coins++;
+      c.taken=true; game.coins++; saveAdventureSoon();
       AudioSys.coin();
       burst(c.x,c.y,"#ffd873",9,120);
       addScore(100,c.x,c.y-18);
@@ -2438,7 +2486,7 @@ function update(dt){
     if(sc.taken) continue;
     var sdx=sc.x-pcx, sdy=sc.y-pcy;
     if(sdx*sdx+sdy*sdy<52*52){
-      sc.taken=true; game.scarabs++; game.totalScarabs++; game.scarabsLevel++;
+      sc.taken=true; game.scarabs++; game.totalScarabs++; game.scarabsLevel++; saveAdventure();
       gainEnergy(35);
       AudioSys.scarab();
       burst(sc.x,sc.y,"#ffd873",34,240);
@@ -4089,6 +4137,7 @@ function toggleMute(){
   $("btnMute").innerHTML=AudioSys.muted?ICONS.mute:ICONS.sound;
   $("btnMute").setAttribute("aria-pressed",String(AudioSys.muted));
   $("btnMute").setAttribute("aria-label",AudioSys.muted?"تشغيل الصوت":"كتم الصوت");
+  saveAdventureSoon();
 }
 $("btnMute").addEventListener("click",toggleMute);
 $("btnPause").addEventListener("click",function(){
@@ -4115,12 +4164,14 @@ $("btnQuality").addEventListener("click",function(){
   game.quality=game.quality==="high"?"low":"high";
   this.textContent=game.quality==="high"?"جودة عالية":"جودة منخفضة";
   this.setAttribute("aria-pressed",String(game.quality==="high"));
+  saveAdventureSoon();
 });
 var lvlBtns=document.querySelectorAll(".lvl-btn");
 for(var bi=0;bi<lvlBtns.length;bi++){
   lvlBtns[bi].addEventListener("click",function(){
     AudioSys.init(); AudioSys.click();
     game.chosenLevel=+this.getAttribute("data-level");
+    saveAdventureSoon();
     updateLevelStars();
     for(var j=0;j<lvlBtns.length;j++) lvlBtns[j].setAttribute("aria-pressed",String(lvlBtns[j]===this));
     loadLevel(game.chosenLevel,false);
@@ -4128,9 +4179,20 @@ for(var bi=0;bi<lvlBtns.length;bi++){
 }
 
 /* ---------------- حلقة اللعبة ---------------- */
-loadLevel(0,false);
+loadAdventureSave();
+loadLevel(game.chosenLevel,false);
 showState("menu");
 updateWeaponUI(); updateLevelStars(); updateTree();
+(function(){
+  var qb=$("btnQuality");
+  qb.textContent=game.quality==="high"?"جودة عالية":"جودة منخفضة";
+  qb.setAttribute("aria-pressed",String(game.quality==="high"));
+  if(AudioSys.muted){ $("btnMute").innerHTML=ICONS.mute;
+    $("btnMute").setAttribute("aria-pressed","true");
+    $("btnMute").setAttribute("aria-label","تشغيل الصوت"); }
+  for(var i=0;i<lvlBtns.length;i++)
+    lvlBtns[i].setAttribute("aria-pressed",String(+lvlBtns[i].getAttribute("data-level")===game.chosenLevel));
+})();
 var lastTs=performance.now(), accumulator=0;
 function frame(ts){
   requestAnimationFrame(frame);
@@ -4188,7 +4250,8 @@ window.KhufuGame={
   cycleWeapon:function(){ return cycleWeapon(); },
   openTree:function(){ openTree(); },
   closeTree:function(){ closeTree(); },
-  give:function(coins,scarabs){ game.coins+=coins||0; game.scarabs+=scarabs||0; updateHUD(); updateTree(); },
+  give:function(coins,scarabs){ game.coins+=coins||0; game.scarabs+=scarabs||0; saveAdventure(); updateHUD(); updateTree(); },
+  saveAdventure:saveAdventure,loadAdventureSave:loadAdventureSave,
   teleport:function(x,y){ player.x=x; if(y!=null) player.y=y; player.vx=0; player.vy=0;
     game.camera.x=clamp(player.x-W*0.42,0,game.level.width-W); },
   setEnergy:function(n){ game.energy=clamp(n,0,100); updateHUD(); },
@@ -4277,7 +4340,8 @@ var K={
   walkPhase:0,atkAnim:0,ambientT:3,panel:null,nearNpc:null,day:1,hungryArmy:false,
   buildings:{farm:0,barracks:0,market:0,temple:0},rally:null,quality:"high",
   stone:0,papyrus:0,formation:"line",group:"all",seenIntro:false,dlg:null,voiceMuted:false,
-  empire:null,empireGroup:null,empireCd:0,empireConfirmZero:false
+  empire:null,empireGroup:null,empireCd:0,empireConfirmZero:false,
+  daily:null,festivalDay:0,festivalClaimedDay:0,festivalGroup:null,festivalT:0
 };
 function kAr(n){ return arNum(Math.round(n)); }
 function charDef(){ return CHARS[K.char]; }
@@ -4331,9 +4395,13 @@ function deny(text){ AudioSys.init(); AudioSys.deny(); kMsg(text,2.6); return fa
 
 /* ---------- بناء المشهد ---------- */
 var renderer,scene,camera,sun,hemi,torchLights=[];
+var MAT_CACHE={};
 function mat(color,rough,metal,emissive){
-  return new THREE.MeshStandardMaterial({color:color,roughness:rough==null?0.85:rough,
+  var key=color+"|"+(rough==null?0.85:rough)+"|"+(metal||0)+"|"+(emissive||0);
+  if(MAT_CACHE[key]) return MAT_CACHE[key];
+  var m=new THREE.MeshStandardMaterial({color:color,roughness:rough==null?0.85:rough,
     metalness:metal||0,emissive:emissive||0x000000,emissiveIntensity:emissive?0.9:0});
+  MAT_CACHE[key]=m; return m;
 }
 var MATS={};
 function initMats(){
@@ -4349,26 +4417,33 @@ function initMats(){
     flame:mat(0xff9a2e,0.5,0,0xff7a2e),dark:mat(0x2b1d10,0.9)
   };
 }
+var GEO_CACHE={};
+function cachedGeo(key,make){
+  if(GEO_CACHE[key]) return GEO_CACHE[key];
+  var g=make(); GEO_CACHE[key]=g; return g;
+}
 function box(w,h,d,m,x,y,z,parent){
-  var mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+  var mesh=new THREE.Mesh(cachedGeo("b"+w+","+h+","+d,function(){ return new THREE.BoxGeometry(w,h,d); }),m);
   mesh.position.set(x||0,y||0,z||0);
   mesh.castShadow=true; mesh.receiveShadow=true;
   (parent||scene).add(mesh); return mesh;
 }
 function cyl(rt,rb,h,m,x,y,z,parent,seg){
-  var mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||12),m);
+  var mesh=new THREE.Mesh(cachedGeo("c"+rt+","+rb+","+h+","+(seg||12),
+    function(){ return new THREE.CylinderGeometry(rt,rb,h,seg||12); }),m);
   mesh.position.set(x||0,y||0,z||0);
   mesh.castShadow=true; mesh.receiveShadow=true;
   (parent||scene).add(mesh); return mesh;
 }
 function cone(r,h,m,x,y,z,parent,seg){
-  var mesh=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg||14),m);
+  var mesh=new THREE.Mesh(cachedGeo("k"+r+","+h+","+(seg||14),
+    function(){ return new THREE.ConeGeometry(r,h,seg||14); }),m);
   mesh.position.set(x||0,y||0,z||0);
   mesh.castShadow=true; mesh.receiveShadow=true;
   (parent||scene).add(mesh); return mesh;
 }
 function sph(r,m,x,y,z,parent){
-  var mesh=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);
+  var mesh=new THREE.Mesh(cachedGeo("s"+r,function(){ return new THREE.SphereGeometry(r,13,10); }),m);
   mesh.position.set(x||0,y||0,z||0);
   mesh.castShadow=true; mesh.receiveShadow=true;
   (parent||scene).add(mesh); return mesh;
@@ -4420,6 +4495,12 @@ function makeHouse(x,z,rot,w,d,h){
   box(0.8,0.8,0.12,MATS.dark,w/4,h*0.62,d/2+0.04,g);
   cyl(0.5,0.62,0.9,MATS.wood,w/3,h+0.7,-d/4,g,10);
   box(w*0.5,0.16,1.5,MATS.woodDark,0,2.45,d/2+0.7,g);
+  [-w/5,w/5].forEach(function(bx){
+    var beam=cyl(0.07,0.07,1.6,MATS.woodDark,bx,2.2,d/2+0.75,g,6);
+    beam.rotation.x=Math.PI/2.6;
+  });
+  box(0.62,0.62,0.06,mat(0xffc65e,0.5,0,0xcc7a1e),-w/4,h*0.62,d/2+0.12,g).castShadow=false;
+  box(1.3,0.18,0.2,MATS.gold,0,2.25,d/2+0.1,g);
   addCollider(x,z,Math.max(w,d)*0.62);
   return g;
 }
@@ -4626,8 +4707,61 @@ function buildCity(){
     scene.add(hit);
     K.clickTargets.push(hit);
   });
+  buildCityDetail();
   buildEmpireSites();
   buildBattlefield();
+}
+/* تفاصيل بيئة غنية برسمات قليلة: قمح وبردي وأحجار ميدان وأعلام عيد مجمعة */
+function buildCityDetail(){
+  var dummy=new THREE.Object3D();
+  function instanced(geo,m,items,shadow){
+    var im=new THREE.InstancedMesh(geo,m,items.length);
+    items.forEach(function(it,i){
+      dummy.position.set(it[0],it[1],it[2]);
+      dummy.rotation.set(it[5]||0,it[6]||0,it[7]||0);
+      dummy.scale.setScalar(it[3]||1);
+      if(it[4]) dummy.scale.y=it[4];
+      dummy.updateMatrix();
+      im.setMatrixAt(i,dummy.matrix);
+    });
+    im.instanceMatrix.needsUpdate=true;
+    im.castShadow=!!shadow; im.receiveShadow=true;
+    scene.add(im); return im;
+  }
+  var wheat=[];
+  for(var wi=0;wi<150;wi++){
+    var wx=-40+((wi*37)%23)+((wi*13)%10)/10, wz=26+((wi*29)%15)+((wi*7)%10)/12;
+    wheat.push([wx,0.55,wz,0.8+((wi*11)%5)*0.14]);
+  }
+  instanced(new THREE.ConeGeometry(0.3,1.15,6),mat(0xe9c25e,0.9),wheat,false);
+  var reeds=[];
+  for(var ri=0;ri<64;ri++)
+    reeds.push([44.4+((ri*17)%20)/10,1.25,-52+ri*1.55,0.85+((ri*7)%4)*0.16]);
+  instanced(new THREE.CylinderGeometry(0.04,0.07,2.6,5),mat(0x2e7d46,0.9),reeds,false);
+  var stones=[];
+  for(var si=0;si<48;si++){
+    var sa=si/48*Math.PI*2;
+    stones.push([Math.cos(sa)*14.6,0.14,Math.sin(sa)*14.6,1,1,0,-sa,0]);
+  }
+  instanced(new THREE.BoxGeometry(1.15,0.28,0.55),MATS.stoneDark,stones,false);
+  var flagsGold=[],flagsTeal=[];
+  for(var fi=0;fi<44;fi++){
+    var fa=fi/44*Math.PI*2, fr=12.6, fy=5.6-Math.abs(Math.sin(fa*4))*0.9;
+    (fi%2?flagsTeal:flagsGold).push([Math.cos(fa)*fr,fy,Math.sin(fa)*fr,1,1,0,-fa,0.12]);
+  }
+  instanced(new THREE.BoxGeometry(0.06,0.85,0.6),MATS.gold,flagsGold,false);
+  instanced(new THREE.BoxGeometry(0.06,0.85,0.6),MATS.teal,flagsTeal,false);
+  /* سعف نخيل ثانٍ أفتح فوق كل نخلة موجودة تقريبًا بلا رسمات كثيرة */
+  var fronds=[];
+  [[-18,14],[-20,-16],[18,15],[20,-17],[-34,-22],[36,24],[-8,34],[44,-6],[44,18],[-44,4],[6,-20],[-6,-22]]
+  .forEach(function(p){
+    for(var k=0;k<5;k++){
+      var a=k/5*Math.PI*2+0.4;
+      fronds.push([p[0]+Math.cos(a)*1.05,5.75,p[1]+Math.sin(a)*1.05,0.72,1,
+        -Math.sin(a)*1.05,0,Math.cos(a)*1.05]);
+    }
+  });
+  instanced(new THREE.ConeGeometry(0.42,3.0,5),mat(0x3f9e57,0.9),fronds,false);
 }
 function buildBattlefield(){
   var g=new THREE.Group(); g.position.set(0,0,-155); scene.add(g);
@@ -4756,13 +4890,14 @@ function makePerson(o){
     liner.rotation.z=side*0.35;
     sph(0.075,skin,side*0.29,2.64,0,g).scale.set(0.5,1,0.75);
   });
+  var eyelids=[];
   var mouth=box(0.13,0.035,0.04,mat(0x8a463c,0.6),0,2.47,0.28,g);
   mouth.scale.x=1;
   var lip=box(0.1,0.025,0.03,mat(0xa85a4c,0.55),0,2.435,0.285,g);
   [-1,1].forEach(function(side){
     var cheek=sph(0.09,skin,side*0.19,2.56,0.2,g); cheek.scale.set(1,0.75,0.55);
     var lid=box(0.11,0.02,0.03,skin,side*0.115,2.755,0.285,g);
-    lid.name="eyelid";
+    lid.name="eyelid"; eyelids.push(lid);
   });
   if(o.beard){
     var beard=sph(0.23,mat(0x241610,0.95),0,2.42,0.13,g);
@@ -4800,6 +4935,36 @@ function makePerson(o){
   }else{
     var cap=sph(0.34,headColor,0,2.82,-0.03,g); cap.scale.y=0.66;
     cyl(0.34,0.36,0.1,accent,0,2.76,0,g,14);
+  }
+  if(o.prop){
+    var prop=new THREE.Group(); prop.position.set(0,-0.86,0.08); armR.add(prop);
+    if(o.prop==="sickle"){
+      cyl(0.035,0.035,0.42,MATS.woodDark,0,0.08,0,prop,6);
+      var blade=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.045,6,14,2.0),MATS.bronze);
+      blade.position.set(0.1,0.48,0); blade.rotation.z=-0.6; prop.add(blade);
+    }else if(o.prop==="rod"){
+      var rod=cyl(0.025,0.04,2.6,MATS.wood,0,0.9,0.5,prop,6); rod.rotation.x=0.85;
+      cyl(0.008,0.008,1.5,MATS.white,0,1.55,1.75,prop,4);
+      sph(0.07,MATS.red,0,0.82,1.75,prop);
+    }else if(o.prop==="hammer"){
+      cyl(0.04,0.04,0.7,MATS.woodDark,0,0.2,0,prop,6);
+      box(0.34,0.18,0.18,MATS.bronze,0,0.6,0,prop);
+    }else if(o.prop==="saw"){
+      box(0.07,0.16,0.85,MATS.bronze,0,0.25,0.25,prop);
+      box(0.1,0.24,0.18,MATS.woodDark,0,0.1,-0.25,prop);
+    }else if(o.prop==="scroll"){
+      var sc=cyl(0.09,0.09,0.85,mat(0xf3e3bc,0.95),0,0.15,0.12,prop,9);
+      sc.rotation.z=Math.PI/2;
+      sph(0.1,MATS.gold,-0.46,0.15,0.12,prop); sph(0.1,MATS.gold,0.46,0.15,0.12,prop);
+    }else if(o.prop==="jar"){
+      var jar=sph(0.3,mat(0xb4662e,0.85),0.52,2.62,0,g); jar.scale.set(0.85,1.15,0.85);
+      cyl(0.13,0.18,0.28,mat(0x9a5527,0.85),0.52,3.02,0,g,9);
+    }else if(o.prop==="incense"){
+      cyl(0.2,0.1,0.16,MATS.gold,0,0.12,0.15,prop,10);
+      cone(0.09,0.3,MATS.flame,0,0.36,0.15,prop,7).castShadow=false;
+    }else if(o.prop==="ball"){
+      sph(0.24,mat(0xe08a4e,0.8),0,0.1,0.25,prop);
+    }
   }
   if(o.weapon){
     var weapon=makeWeaponMesh(o.weapon,o.accent);
@@ -4845,15 +5010,20 @@ function makePerson(o){
     new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.26,depthWrite:false}));
   blob.rotation.x=-Math.PI/2; blob.position.y=0.04; g.add(blob);
   g.userData={legL:legL,legR:legR,armL:armL,armR:armR,mouth:mouth,lip:lip,head:head,
-    talkSeed:Math.random()*10};
-  g.traverse(function(m){ if(m.isMesh){ m.castShadow=true; } });
+    eyelids:eyelids,talkSeed:Math.random()*10};
+  /* ظل للكتل الكبيرة فقط: الأجزاء الصغيرة لا تستحق رسمة ظل ثانية على كارت مدمج */
+  g.traverse(function(m){
+    if(!m.isMesh) return;
+    if(!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    m.castShadow=m.geometry.boundingSphere.radius>0.3;
+  });
   return g;
 }
 function animatePerson(mesh,phase,moving,atkAnim,blocking){
   var u=mesh.userData; if(!u||!u.legL) return;
   var now=performance.now()/1000+u.talkSeed;
   var blink=(now%3.7)<0.09?0.15:1;
-  mesh.traverse(function(m){ if(m.name==="eyelid") m.scale.y=blink; });
+  if(u.eyelids) for(var ei=0;ei<u.eyelids.length;ei++) u.eyelids[ei].scale.y=blink;
   var talking=mesh===K.nearNpcMesh;
   if(u.mouth) u.mouth.scale.y=talking?1+Math.abs(Math.sin(now*9))*1.8:1;
   if(u.lip) u.lip.position.y=talking?2.435-Math.abs(Math.sin(now*9))*0.018:2.435;
@@ -4882,6 +5052,11 @@ function rebuildPlayerMesh(){
   scene.add(K.playerMesh);
 }
 function makeNPC(o){
+  if(o.job&&!o.look.prop){
+    o.look.prop=o.job==="farm"?"sickle":o.job==="fish"?"rod":o.job==="carry"?"jar"
+      :o.job==="temple"?"incense":o.job==="play"?"ball"
+      :/كاتب/.test(o.name)?"scroll":/نجار/.test(o.name)?"saw":"hammer";
+  }
   var mesh=makePerson(o.look);
   mesh.position.set(o.x,0,o.z);
   mesh.rotation.y=o.rot||0;
@@ -5051,7 +5226,9 @@ function buildKingdom(){
   renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:K.quality==="high"});
   renderer.shadowMap.enabled=K.quality==="high";
   renderer.shadowMap.type=THREE.PCFShadowMap;
-  renderer.setPixelRatio(K.quality==="high"?Math.min(window.devicePixelRatio||1,1.5):1);
+  K._prBase=K.quality==="high"?Math.min(window.devicePixelRatio||1,1.5):1;
+  K._pr=K._prBase; K._frameEma=16; K._prCool=0;
+  renderer.setPixelRatio(K._pr);
   if("outputColorSpace" in renderer && THREE.SRGBColorSpace)
     renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -5071,6 +5248,7 @@ function buildKingdom(){
   K.playerPos=new THREE.Vector3(0,0,16);
   buildCity();
   buildNPCs();
+  buildDailyMarkers();
   buildExpansionCity();
   rebuildPlayerMesh();
   rebuildTraining();
@@ -5246,6 +5424,7 @@ function empireAction(id){
     K.stone-=pc; e.pyramid++; buildEmpireSites();
     empireGain(80,"درجة هرم جديدة ارتفعت! هرمك الآن "+kAr(e.pyramid)+" من ٥ درجات.");
   }
+  dailyProgress(id);
   kHUD(); saveKingdom(); return true;
 }
 function startFromZero(){
@@ -5257,7 +5436,7 @@ function startFromZero(){
   K.tech={econ:0,army:0,urban:0}; K.provinces={memphis:true,asyut:true,thebes:true};
   K.missionsDone={}; K.questWheat=0; K.questDone=0;
   K.empire={xp:0,home:0,farmPlot:0,road:0,pyramid:0,fish:0,harvests:0,hunts:0,quarried:0,zeroStarted:true,rewarded:{}};
-  K.empireConfirmZero=false;
+  K.empireConfirmZero=false; K.daily=null; K.festivalClaimedDay=0; ensureDaily();
   if(K.playerPos){ K.playerPos.x=0; K.playerPos.z=16; }
   buildEmpireSites(); rebuildTraining(); kHUD(); saveKingdom();
   kMsg("بدأت من الصفر: لا ذهب ولا جيش ولا بيت. احصد واصطد واقطع الحجر، ثم ابنِ بيتك.",5);
@@ -5285,6 +5464,380 @@ function empirePanelHTML(){
   return html;
 }
 
+
+/* ===== مهام يومية من السكان مرتبطة بروتينهم =====
+   ثلاث طلبات كل يوم من أهل طيبة: اقبلها بالكلام مع صاحبها،
+   نفّذها بيدك أو سلّم ما يطلب، ثم عد إليه للمكافأة. تتجدد عند الفجر. */
+var DAILY_POOL=[
+ {id:"hori-harvest",giver:"حوري الفلاح",kind:"work",action:"harvest",count:2,
+  ask:"سنابلي تنضج أسرع من يديّ! احصد معي مرتين في الحقل قبل الغروب.",
+  reward:{gold:18,wheat:10,rep:2,xp:15}},
+ {id:"sanb-wheat",giver:"سنب الفلاح",kind:"deliver",res:"wheat",count:20,
+  ask:"مخزن البذور نقصه عشرون قمحًا لبذر بيريت. أتحملها إليّ؟",
+  reward:{gold:26,rep:2,xp:12}},
+ {id:"merit-harvest",giver:"مريت الفلاحة",kind:"work",action:"harvest",count:3,
+  ask:"ثلاث جولات حصاد اليوم والشمس لا ترحم. يدك معي يا مولاي؟",
+  reward:{gold:24,wheat:14,rep:2,xp:18}},
+ {id:"para-wheat",giver:"با-رع الفلاح",kind:"deliver",res:"wheat",count:15,
+  ask:"أجرة عمّال الحقل خمسة عشر قمحًا اليوم. سدّدها عني ولك دعائي.",
+  reward:{gold:20,rep:3,xp:12}},
+ {id:"nakht-fish",giver:"نخت الصياد",kind:"work",action:"fish",count:2,
+  ask:"السمك يقفز عند البردي! اصطد سمكتين لوليمة السوق الليلة.",
+  reward:{gold:22,food:"bread",rep:2,xp:15}},
+ {id:"hetep-fish",giver:"حتب الصياد",kind:"work",action:"fish",count:3,
+  ask:"شبكتي مثقوبة والسوق ينتظر. ثلاث سمكات من يدك تنقذ يومي.",
+  reward:{gold:30,rep:2,xp:18}},
+ {id:"dedu-quarry",giver:"ددو النجار",kind:"work",action:"quarry",count:2,
+  ask:"أبني بابًا جديدًا للمخزن وأحتاج حجرًا مقطوعًا مرتين من المحجر.",
+  reward:{gold:24,stone:10,rep:2,xp:15}},
+ {id:"kha-stone",giver:"خع الحداد",kind:"deliver",res:"stone",count:24,
+  ask:"فرني يحتاج أربعة وعشرين حجرًا لتبطينه قبل صهر البرونز.",
+  reward:{gold:34,rep:3,xp:14}},
+ {id:"tash-papyrus",giver:"تا-شريت خادمة المعبد",kind:"deliver",res:"papyrus",count:6,
+  ask:"قرابين اليوم تُكتب على ست ورقات بردي. أحضرها للمعبد.",
+  reward:{gold:18,rep:4,xp:12}},
+ {id:"pasa-papyrus",giver:"با-سا حامل البخور",kind:"deliver",res:"papyrus",count:10,
+  ask:"سجلّ البخور يطلب عشر ورقات بردي قبل موكب الغروب.",
+  reward:{gold:24,rep:4,xp:14}},
+ {id:"nefert-water",giver:"نفرت حاملة الماء",kind:"deliver",res:"water",count:2,
+  ask:"جرار بيوت السوق فارغة. جرّتا ماء من عندك ترويان الحي كله.",
+  reward:{gold:16,rep:3,xp:10,energy:40}},
+ {id:"isi-water",giver:"إيسي حاملة الماء",kind:"deliver",res:"water",count:3,
+  ask:"ثلاث جرار ماء لبيوت الحرفيين، وكتفي تعب اليوم.",
+  reward:{gold:22,rep:3,xp:12,energy:40}},
+ {id:"samun-papyrus",giver:"سا-مون الكاتب",kind:"deliver",res:"papyrus",count:8,
+  ask:"حسابات الغلال تنتظر ثماني ورقات بردي. العلم لا ينتظر يا مولاي.",
+  reward:{gold:20,rep:5,xp:16}},
+ {id:"kha-hunt",giver:"خا الصغير",kind:"work",action:"hunt",count:1,
+  ask:"رأيت غزالًا عند الواحة! اصطده وسأحكي للصغار أن الملك صديقي.",
+  reward:{gold:14,rep:3,xp:14}},
+ {id:"mery-bread",giver:"مري الصغيرة",kind:"deliver",res:"bread",count:1,
+  ask:"أمي في الحقل وأنا جائعة… رغيف خبز واحد يكفيني حتى الغروب.",
+  reward:{gold:10,rep:4,xp:10}}
+];
+function dailyDef(id){
+  for(var i=0;i<DAILY_POOL.length;i++) if(DAILY_POOL[i].id===id) return DAILY_POOL[i];
+  return null;
+}
+function ensureDaily(){
+  if(K.daily&&K.daily.day===K.day&&Array.isArray(K.daily.quests)) return K.daily;
+  var picks;
+  if(K.day<=1) picks=["hori-harvest","nakht-fish","kha-stone"];
+  else{
+    var start=(K.day*7)%DAILY_POOL.length; picks=[];
+    for(var i=0;i<3;i++) picks.push(DAILY_POOL[(start+i*4)%DAILY_POOL.length].id);
+  }
+  K.daily={day:K.day,quests:picks.map(function(id){
+    return {id:id,status:"offered",progress:0};
+  })};
+  return K.daily;
+}
+function dailyQuestOf(npc){
+  if(!npc) return null;
+  var d=ensureDaily();
+  for(var i=0;i<d.quests.length;i++){
+    var def=dailyDef(d.quests[i].id);
+    if(def&&def.giver===npc.name) return {q:d.quests[i],def:def};
+  }
+  return null;
+}
+function dailyResHave(res){
+  if(res==="wheat") return K.wheat;
+  if(res==="stone") return K.stone;
+  if(res==="papyrus") return K.papyrus;
+  if(res==="bread") return K.food.bread||0;
+  if(res==="water") return K.food.water||0;
+  return 0;
+}
+function dailyResName(res){
+  return {wheat:"قمحًا",stone:"حجرًا",papyrus:"برديًا",bread:"خبزًا",water:"جرة ماء"}[res]||res;
+}
+function dailyGoalText(def){
+  return def.kind==="work"
+    ? ({harvest:"احصد بيدك",fish:"اصطد سمكًا",quarry:"اقطع حجرًا",hunt:"اصطد غزالًا"}[def.action]
+       +" "+kAr(def.count)+" مرات")
+    : ("سلّم "+kAr(def.count)+" "+dailyResName(def.res)+" إلى "+def.giver);
+}
+function dailyRewardText(def){
+  var r=def.reward,parts=[];
+  if(r.gold) parts.push(kAr(r.gold)+" ذهبًا");
+  if(r.wheat) parts.push(kAr(r.wheat)+" قمحًا");
+  if(r.stone) parts.push(kAr(r.stone)+" حجرًا");
+  if(r.food) parts.push("خبزًا");
+  if(r.energy) parts.push("طاقة");
+  if(r.rep) parts.push(kAr(r.rep)+" سمعة");
+  return parts.join(" + ");
+}
+function dailyReady(q,def){
+  return q.status==="active"&&(def.kind==="work"
+    ? q.progress>=def.count
+    : dailyResHave(def.res)>=def.count);
+}
+function grantDailyReward(q,def){
+  var r=def.reward;
+  if(r.gold) K.gold+=r.gold;
+  if(r.wheat) K.wheat+=r.wheat;
+  if(r.stone) K.stone+=r.stone;
+  if(r.food) K.food[r.food]=(K.food[r.food]||0)+1;
+  if(r.energy) K.energy=clamp(K.energy+r.energy,0,100);
+  if(r.rep) K.rep+=r.rep;
+  q.status="claimed";
+  AudioSys.checkpoint();
+  empireGain(r.xp||10,def.giver+": «شكرًا يا مولاي!» مكافأتك: "+dailyRewardText(def)+".");
+  kHUD(); saveKingdom();
+}
+/* الكلام مع صاحب الطلب: قبول ثم تسليم ومكافأة */
+function talkDaily(npc){
+  var found=dailyQuestOf(npc);
+  if(!found) return false;
+  var q=found.q,def=found.def;
+  if(q.status==="offered"){
+    q.status="active"; q.progress=0;
+    AudioSys.init(); AudioSys.click();
+    kMsg(npc.name+": «"+def.ask+"» مهمة اليوم: "+dailyGoalText(def)
+      +" · المكافأة: "+dailyRewardText(def)+".",5.5);
+    saveKingdom(); return true;
+  }
+  if(q.status==="active"){
+    if(def.kind==="deliver"&&dailyResHave(def.res)>=def.count){
+      if(def.res==="wheat") K.wheat-=def.count;
+      else if(def.res==="stone") K.stone-=def.count;
+      else if(def.res==="papyrus") K.papyrus-=def.count;
+      else K.food[def.res]-=def.count;
+      grantDailyReward(q,def); return true;
+    }
+    if(def.kind==="work"&&q.progress>=def.count){ grantDailyReward(q,def); return true; }
+    kMsg(npc.name+": «"+def.ask+"» تقدّمك: "
+      +(def.kind==="work"?kAr(q.progress)+" من "+kAr(def.count)
+        :kAr(Math.min(dailyResHave(def.res),def.count))+" من "+kAr(def.count)
+         +" "+dailyResName(def.res))+".",4.5);
+    return true;
+  }
+  return false;
+}
+function dailyProgress(action){
+  var d=ensureDaily(),changed=false;
+  d.quests.forEach(function(q){
+    var def=dailyDef(q.id);
+    if(q.status==="active"&&def&&def.kind==="work"&&def.action===action
+       &&q.progress<def.count){
+      q.progress++; changed=true;
+      if(q.progress>=def.count)
+        kMsg("اكتمل طلب "+def.giver+"! عد إليه في "+(npcByName(def.giver)
+          ?"مكانه حسب روتينه":"طيبة")+" لاستلام المكافأة: "+dailyRewardText(def)+".",4.5);
+    }
+  });
+  if(changed) saveKingdom();
+}
+function npcByName(name){
+  for(var i=0;i<K.npcs.length;i++) if(K.npcs[i].name===name) return K.npcs[i];
+  return null;
+}
+/* علامة طلب فوق رأس صاحب المهمة: ! للقبول و؟ للجارية و✓ للجاهزة */
+var dailyMarkerMats=null;
+function markerMaterial(sym,color){
+  var cv=document.createElement("canvas"); cv.width=cv.height=96;
+  var g=cv.getContext("2d");
+  g.fillStyle=color; g.beginPath(); g.arc(48,48,40,0,Math.PI*2); g.fill();
+  g.lineWidth=6; g.strokeStyle="#7a4a08"; g.stroke();
+  g.fillStyle="#2b1a00"; g.font="900 56px Cairo, sans-serif";
+  g.textAlign="center"; g.textBaseline="middle"; g.fillText(sym,48,52);
+  return new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),
+    transparent:true,depthTest:false});
+}
+function buildDailyMarkers(){
+  dailyMarkerMats={offered:markerMaterial("!","#ffd873"),
+    active:markerMaterial("؟","#a8c8ff"),ready:markerMaterial("✓","#7fe8a8")};
+  K.npcs.forEach(function(npc){
+    if(!npc.job) return;
+    var sp=new THREE.Sprite(dailyMarkerMats.offered);
+    sp.scale.set(0.85,0.85,1); sp.position.y=4.05; sp.visible=false;
+    npc.mesh.add(sp); npc.marker=sp;
+  });
+}
+function updateDailyMarkers(now){
+  if(!dailyMarkerMats) return;
+  K.npcs.forEach(function(npc){
+    if(!npc.marker) return;
+    var found=dailyQuestOf(npc);
+    if(!found||found.q.status==="claimed"){ npc.marker.visible=false; return; }
+    npc.marker.visible=true;
+    npc.marker.material=found.q.status==="offered"?dailyMarkerMats.offered
+      :(dailyReady(found.q,found.def)?dailyMarkerMats.ready:dailyMarkerMats.active);
+    npc.marker.position.y=4.05+Math.sin(now*2.4+npc.phase)*0.12;
+  });
+}
+function dailyPanelHTML(){
+  var d=ensureDaily();
+  var html="<div class='k-grid'>";
+  d.quests.forEach(function(q){
+    var def=dailyDef(q.id); if(!def) return;
+    var npc=npcByName(def.giver);
+    var status=q.status==="offered"?"جديدة — كلّم صاحبها للقبول"
+      :q.status==="claimed"?"منجزة ✓ مكافأتها معك"
+      :dailyReady(q,def)?"جاهزة للتسليم — عد إلى صاحبها"
+      :"جارية · تقدّمك "+(def.kind==="work"
+          ?kAr(q.progress)+" من "+kAr(def.count)
+          :kAr(Math.min(dailyResHave(def.res),def.count))+" من "+kAr(def.count));
+    html+="<div class='k-card"+(q.status==="claimed"?" done":"")+"'><b>طلب "+def.giver+"</b>"
+      +"<span>«"+def.ask+"»</span>"
+      +"<span>"+dailyGoalText(def)+" · المكافأة: "+dailyRewardText(def)+"</span>"
+      +"<span class='k-cost'>"+status
+      +(npc&&npc.activity?" · الآن: "+npc.activity:"")+"</span></div>";
+  });
+  return html+"</div>";
+}
+
+/* ===== موكب عيد موسمي يتحرك في المدينة =====
+   أول يوم من كل فصل (آخت/بيريت/شمو) عند الغروب: مركب مقدس وكهنة
+   وموسيقيون وحاملو رايات يدورون بين المعبد والميدان والسوق. */
+var FESTIVAL_NAMES={akhet:"عيد الفيضان",peret:"عيد البذر والنمو",shemu:"عيد الحصاد"};
+var FESTIVAL_ROUTE=[[0,-16],[14,-16],[14,10],[0,15],[-14,10],[-14,-16]];
+function isFestivalDay(){ return ((K.day-1)%3)===0; }
+function festivalActive(){
+  return K.mode==="city"&&isFestivalDay()&&K.dayT>=0.6&&K.dayT<=0.86;
+}
+function buildFestival(){
+  if(K.festivalGroup) return K.festivalGroup;
+  var g=new THREE.Group(); g.visible=false; scene.add(g);
+  K.festivalGroup=g; K.festivalMembers=[];
+  function member(mesh,behind){
+    g.add(mesh);
+    K.festivalMembers.push({mesh:mesh,behind:behind,phase:Math.random()*6});
+    return mesh;
+  }
+  /* المركب المقدس على أكتاف أربعة حاملين */
+  var barque=new THREE.Group();
+  box(1.7,0.55,4.6,MATS.wood,0,2.5,0,barque);
+  cone(0.85,1.7,MATS.gold,0,2.9,2.9,barque,8).rotation.x=Math.PI/2.4;
+  cone(0.85,1.7,MATS.gold,0,2.9,-2.9,barque,8).rotation.x=-Math.PI/2.4;
+  box(1.5,1.5,1.7,mat(0xfdf6e0,0.85),0,3.6,-0.3,barque);
+  box(1.8,0.28,2.0,MATS.gold,0,4.5,-0.3,barque);
+  sph(0.5,MATS.gold,0,4.15,0.85,barque);
+  [-0.95,0.95].forEach(function(px){
+    var pole=cyl(0.07,0.07,6.4,MATS.woodDark,px,2.15,0,barque,7);
+    pole.rotation.x=Math.PI/2;
+  });
+  [[-0.95,1.9],[0.95,1.9],[-0.95,-1.9],[0.95,-1.9]].forEach(function(p){
+    var carrier=makePerson({skin:0x9a6535,cloth:0xfdf6e0,head:"cap",
+      headColor:0xe9b949,accent:0xe9b949});
+    carrier.position.set(p[0],0,p[1]); barque.add(carrier);
+    K.festivalMembers.push({mesh:carrier,behind:-1,phase:Math.random()*6,inBarque:true});
+  });
+  member(barque,0);
+  var looks=[
+    {skin:0x9a6535,cloth:0xfdf6e0,head:"priestess",accent:0xe9b949,weapon:"staff",prop:"incense"},
+    {skin:0xa9713f,cloth:0x1d3fae,head:"helmet",accent:0xe9b949,weapon:"spear",shield:true},
+    {skin:0xc08a52,cloth:0x1fb6a6,head:"cap",headColor:0xe9b949,accent:0xe9b949},
+    {skin:0x8a5527,cloth:0xb02a20,head:"cap",headColor:0xf3ecd4,accent:0xe9b949},
+    {skin:0xa9713f,cloth:0xe08a4e,head:"cap",headColor:0x1d3fae,accent:0xe9b949},
+    {skin:0xc08a52,cloth:0xf3ecd4,head:"priestess",accent:0x1fb6a6,weapon:"staff"},
+    {skin:0x9a6535,cloth:0x1d3fae,head:"helmet",accent:0xe9b949,weapon:"spear",shield:true},
+    {skin:0xa9713f,cloth:0xfdf6e0,head:"cap",headColor:0xb02a20,accent:0xe9b949}
+  ];
+  looks.forEach(function(look,i){
+    var person=makePerson(look);
+    if(i===2||i===4){ /* طبّال */
+      var drum=cyl(0.42,0.42,0.5,MATS.wood,0,1.55,0.55,person,12);
+      drum.rotation.x=Math.PI/2;
+      sph(0.4,mat(0xf3e3bc,0.9),0,1.55,0.82,person).scale.z=0.25;
+    }
+    if(i===1||i===6){ /* حامل راية */
+      cyl(0.05,0.05,4.6,MATS.woodDark,0.55,2.6,0,person,7);
+      var flag=box(0.07,1.5,1.05,i===1?MATS.lapis:MATS.red,0.55,4.1,0.55,person);
+      flag.name="festivalFlag";
+    }
+    if(i===3||i===7){ /* حامل مشعل */
+      cyl(0.05,0.07,1.7,MATS.woodDark,0.5,2.5,0.2,person,7);
+      cone(0.24,0.8,MATS.flame,0.5,3.7,0.2,person,8).castShadow=false;
+    }
+    member(person,3.4+i*2.5);
+  });
+  /* مسار مغلق بطول محسوب للتموضع خلف القائد */
+  K.festivalPath=[]; K.festivalLen=0;
+  for(var i=0;i<FESTIVAL_ROUTE.length;i++){
+    var a=FESTIVAL_ROUTE[i],b=FESTIVAL_ROUTE[(i+1)%FESTIVAL_ROUTE.length];
+    var len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    K.festivalPath.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],len:len,start:K.festivalLen});
+    K.festivalLen+=len;
+  }
+  return g;
+}
+function festivalPoint(s){
+  s=((s%K.festivalLen)+K.festivalLen)%K.festivalLen;
+  for(var i=0;i<K.festivalPath.length;i++){
+    var seg=K.festivalPath[i];
+    if(s<=seg.start+seg.len){
+      var t=seg.len?(s-seg.start)/seg.len:0;
+      return {x:lerp(seg.ax,seg.bx,t),z:lerp(seg.az,seg.bz,t),
+        yaw:Math.atan2(seg.bx-seg.ax,seg.bz-seg.az)};
+    }
+  }
+  return {x:0,z:-16,yaw:0};
+}
+function startFestival(force){
+  buildFestival();
+  if(force){ K.dayT=Math.max(K.dayT,0.66); if(!isFestivalDay()) K.day+= (3-((K.day-1)%3))%3; }
+  K.festivalT=0;
+  K.festivalGroup.visible=true;
+  if(K.festivalDay!==K.day){
+    K.festivalDay=K.day;
+    var name=FESTIVAL_NAMES[seasonDef().id]||"عيد طيبة";
+    kMsg(name+" بدأ! الموكب المقدس يدور بين المعبد والميدان والسوق — اقترب منه واضغط E للمشاركة والبركة.",6);
+    AudioSys.init(); AudioSys.horn();
+  }
+  return true;
+}
+function updateFestival(dt){
+  if(!festivalActive()){
+    if(K.festivalGroup) K.festivalGroup.visible=false;
+    return;
+  }
+  if(!K.festivalGroup||!K.festivalGroup.visible) startFestival(false);
+  K.festivalT=(K.festivalT||0)+dt*2.15;
+  var now=performance.now()/1000;
+  K.festivalMembers.forEach(function(m){
+    m.phase+=dt*7;
+    if(m.inBarque){
+      animatePerson(m.mesh,m.phase,true,0,false);
+      return;
+    }
+    var p=festivalPoint(K.festivalT-m.behind);
+    m.mesh.position.set(p.x,Math.abs(Math.sin(m.phase))*0.07,p.z);
+    m.mesh.rotation.y=p.yaw;
+    if(m.behind>0) animatePerson(m.mesh,m.phase,true,0,false);
+    m.mesh.traverse(function(o){
+      if(o.name==="festivalFlag") o.rotation.y=Math.sin(now*3+m.phase)*0.35;
+    });
+  });
+}
+function festivalNear(){
+  if(!festivalActive()||!K.festivalGroup||!K.playerPos) return false;
+  var p=festivalPoint(K.festivalT||0);
+  return Math.hypot(p.x-K.playerPos.x,p.z-K.playerPos.z)<6;
+}
+function claimFestival(){
+  if(K.festivalClaimedDay===K.day){
+    kMsg("شاركت في موكب اليوم وبركته معك. عيد سعيد يا أهل طيبة!",3.5);
+    return true;
+  }
+  K.festivalClaimedDay=K.day;
+  K.gold+=20; K.rep+=3; K.energy=100;
+  K.hp=clamp(K.hp+25,0,charDef().hp);
+  AudioSys.init(); AudioSys.gate();
+  empireGain(20,"مشيت مع الموكب المقدس بين أهل طيبة: +٢٠ ذهبًا هدية العيد +٣ سمعة وطاقة كاملة.");
+  kHUD(); saveKingdom();
+  return true;
+}
+function festivalState(){
+  var p=(K.festivalGroup&&K.festivalLen)?festivalPoint(K.festivalT||0):null;
+  return {active:festivalActive(),day:K.day,isDay:isFestivalDay(),
+    name:FESTIVAL_NAMES[seasonDef().id]||"عيد طيبة",
+    claimed:K.festivalClaimedDay===K.day,
+    x:p?Math.round(p.x*10)/10:null,z:p?Math.round(p.z*10)/10:null,
+    members:K.festivalMembers?K.festivalMembers.length:0};
+}
+
 /* حفظ دائم لتقدم المملكة على جهاز اللاعب */
 var K_SAVE_KEY="khufu-kingdom-save-v1";
 function saveKingdom(){
@@ -5294,7 +5847,8 @@ function saveKingdom(){
       food:K.food,owned:K.owned,army:K.army,buildings:K.buildings,day:K.day,dayT:K.dayT,
       stone:K.stone,papyrus:K.papyrus,wins:K.wins,questDone:K.questDone,atkUp:K.atkUp,defUp:K.defUp,
       tech:K.tech,provinces:K.provinces,missionsDone:K.missionsDone,relations:K.relations,
-      civilDone:K.civilDone,seenIntro:K.seenIntro,formation:K.formation,empire:K.empire};
+      civilDone:K.civilDone,seenIntro:K.seenIntro,formation:K.formation,empire:K.empire,
+      daily:K.daily,festivalClaimedDay:K.festivalClaimedDay};
     localStorage.setItem(K_SAVE_KEY,JSON.stringify(data));
   }catch(e){}
 }
@@ -5307,7 +5861,7 @@ function loadKingdomSave(){
     ensureExpansion();
     ["char","gold","wheat","rep","energy","hp","food","owned","army","buildings","day","dayT",
      "stone","papyrus","wins","questDone","atkUp","defUp","tech","provinces","missionsDone",
-     "relations","civilDone","seenIntro","formation","empire"].forEach(function(k){
+     "relations","civilDone","seenIntro","formation","empire","daily","festivalClaimedDay"].forEach(function(k){
       if(d[k]!=null) K[k]=d[k];
     });
     K.started=true;
@@ -5330,7 +5884,10 @@ function enterKingdom(){
     K.gold+=game.coins-K.lastCoins;
     K.lastCoins=game.coins;
   }
-  ensureExpansion(); ensureEmpire();
+  /* عملات المغامرة وذهب المملكة عملة واحدة: الأعلى يفوز حتى لا يضيع تقدم أي وضع */
+  if(game.coins>K.gold) K.gold=game.coins;
+  K.lastCoins=game.coins;
+  ensureExpansion(); ensureEmpire(); ensureDaily();
   if(K.built) buildEmpireSites();
   K.active=true;
   game.state="menu";
@@ -5352,6 +5909,7 @@ function exitKingdom(){
   /* ذهب المملكة هو عملات المغامرة نفسها: يعود معك للمراحل */
   game.coins=Math.max(0,Math.round(K.gold));
   K.lastCoins=game.coins;
+  saveAdventure();
   updateHUD(); updateLevelStars();
   K.active=false;
   closePanel();
@@ -5500,6 +6058,7 @@ document.addEventListener("visibilitychange",function(){
   if(!K.active) return;
   if(document.hidden){
     resetKingdomInput();
+    if(K.started) saveKingdom();
     if(K.dlg&&!K.voiceMuted&&"speechSynthesis" in window) window.speechSynthesis.pause();
   }else if(K.dlg&&!K.voiceMuted&&"speechSynthesis" in window){
     window.speechSynthesis.resume();
@@ -5595,7 +6154,11 @@ function renderPanel(){
       }
     });
   }else if(K.panel==="quest"){
-    html="<p>حياة طيبة: اجمع سنابل القمح الذهبية من الحقل غرب المدينة، وسلّم ٥ سنابل في السوق مقابل ذهب وسمعة. كُل واشرب لاستعادة الطاقة، وزر كاهن آمون عند المعبد للبركة.</p>"
+    html="<p>طلبات أهل طيبة اليوم: ثلاث مهام من السكان حسب روتينهم — اقبلها بالكلام مع صاحبها (علامة ! فوق رأسه)، نفّذها، وعد إليه للمكافأة. تتجدد عند الفجر."
+      +(isFestivalDay()?" واليوم <b>"+(FESTIVAL_NAMES[seasonDef().id]||"عيد طيبة")
+        +"</b>: الموكب المقدس يدور عند الغروب بين المعبد والميدان والسوق، اقترب واضغط E للمشاركة.":"")
+      +"</p>"+dailyPanelHTML()
+      +"<p>حياة طيبة: اجمع سنابل القمح الذهبية من الحقل غرب المدينة، وسلّم ٥ سنابل في السوق مقابل ذهب وسمعة. كُل واشرب لاستعادة الطاقة، وزر كاهن آمون عند المعبد للبركة.</p>"
       +"<div class='k-grid'>"
       +"<div class='k-card'><b>مهمة القمح</b><span>جمعت "+kAr(K.questWheat)+" من ٥ سنابل · أنجزت "+kAr(K.questDone)+" مهمة</span>"
       +"<span class='k-cost'>المكافأة: ٦٠ ذهبًا + ٣ سمعة + ٤٠ قمحًا</span>"
@@ -5794,6 +6357,8 @@ function eatFeast(){
 }
 function interact(){
   if(K.panel){ closePanel(); return; }
+  if(festivalNear()){ claimFestival(); return; }
+  if(K.nearNpc&&talkDaily(K.nearNpc)) return;
   var site=empireNearSite();
   if(site&&K.mode==="city"){ empireAction(site.id); return; }
   var npc=K.nearNpc;
@@ -6616,6 +7181,7 @@ function dayPhaseName(t){
 function dawnIncome(){
   ensureExpansion();
   K.day++;
+  K.daily=null; ensureDaily();
   var season=seasonDef();
   var prov=provinceIncome();
   var econMul=(1+(K.tech.econ>=2?0.2:0))*(K.tech.econ>=5?1.15:1);
@@ -6640,6 +7206,9 @@ function dawnIncome(){
     K.seasonIdx=season.idx;
     notes.push("بدأ فصل "+season.name+": "+season.desc);
   }
+  if(isFestivalDay())
+    notes.push("اليوم "+(FESTIVAL_NAMES[season.id]||"عيد طيبة")
+      +": الموكب المقدس يدور عند الغروب، وطلبات جديدة من السكان بانتظارك.");
   /* دعم الحلفاء وقافلة بونت العائدة */
   Object.keys(K.relations).forEach(function(key){
     var r=K.relations[key];
@@ -6701,7 +7270,8 @@ function updateDay(dt){
   sun.intensity=0.25+dayness*1.75;
   sun.color.setHSL(0.1-dusk*0.045,0.75,0.62+dusk*0.05);
   hemi.intensity=0.32+dayness*0.58;
-  var sky=new THREE.Color().setHSL(0.58-dusk*0.5,0.55,0.16+dayness*0.52);
+  if(!updateDay._sky) updateDay._sky=new THREE.Color();
+  var sky=updateDay._sky.setHSL(0.58-dusk*0.5,0.55,0.16+dayness*0.52);
   scene.background.copy(sky);
   if(scene.fog) scene.fog.color.copy(sky);
   var torchOn=dayness<0.42?1:0.12;
@@ -6710,7 +7280,9 @@ function updateDay(dt){
     var s=(0.75+torchOn*0.55)*(1+Math.sin(performance.now()*0.012+i*1.7)*0.14);
     f.scale.set(s,s,s);
   });
-  k$("kClock").textContent=dayPhaseName(t)+" · يوم "+kAr(K.day)+" · "+seasonDef().name;
+  var clockText=dayPhaseName(t)+" · يوم "+kAr(K.day)+" · "+seasonDef().name
+    +(isFestivalDay()?" · "+(FESTIVAL_NAMES[seasonDef().id]||"عيد"):"");
+  if(K._clockText!==clockText){ K._clockText=clockText; k$("kClock").textContent=clockText; }
 }
 /* روتين الحياة اليومية: الهدف يتبع وقت اليوم ودور الساكن */
 function npcRoutineTarget(npc){
@@ -6797,13 +7369,22 @@ function updateNPCs(dt,now){
     gz.mesh.rotation.y=Math.cos(t*0.35)>0?Math.PI/2:-Math.PI/2;
     gz.mesh.position.y=Math.abs(Math.sin(t*5))*0.12;
   });
+  updateDailyMarkers(performance.now()/1000);
   var prompt=k$("kPrompt");
   var site=(K.mode==="city"&&!K.panel)?empireNearSite():null;
-  if(site){
+  if(K.mode==="city"&&!K.panel&&festivalNear()){
+    prompt.textContent=(FESTIVAL_NAMES[seasonDef().id]||"الموكب المقدس")
+      +" يمر بجانبك · اضغط «تحدث / تفاعل» أو E للمشاركة والبركة";
+    prompt.style.display="block";
+  }else if(site&&!(K.nearNpc&&dailyQuestOf(K.nearNpc)
+      &&dailyQuestOf(K.nearNpc).q.status!=="claimed")){
     prompt.textContent=site.label+" · اضغط «تحدث / تفاعل» أو E";
     prompt.style.display="block";
   }else if(K.nearNpc&&!K.panel){
+    var dq=dailyQuestOf(K.nearNpc);
     prompt.textContent=K.nearNpc.name+(K.nearNpc.activity?" — "+K.nearNpc.activity:"")
+      +(dq&&dq.q.status==="offered"?" · عنده طلب اليوم!":dq&&dq.q.status==="active"
+        ?(dailyReady(dq.q,dq.def)?" · سلّمه طلبه واستلم مكافأتك":" · طلبك معه جارٍ"):"")
       +" · اضغط «تحدث / تفاعل» أو E";
     prompt.style.display="block";
   }else prompt.style.display="none";
@@ -6923,8 +7504,23 @@ var kLastTs=0,kAcc=0;
 function kingdomFrame(ts){
   if(!K.active) return;
   requestAnimationFrame(kingdomFrame);
-  var dt=Math.min((ts-(kLastTs||ts))/1000,0.08);
+  var rawDt=ts-(kLastTs||ts);
+  var dt=Math.min(rawDt/1000,0.08);
   kLastTs=ts;
+  /* قياس إطار حقيقي وتكييف دقة العرض: نزول عند البطء وصعود عند الراحة */
+  if(rawDt>0&&rawDt<1000){
+    K._frameEma=(K._frameEma||16)*0.92+rawDt*0.08;
+    K._prCool=(K._prCool||0)-rawDt;
+    if(K._prCool<=0&&renderer){
+      if(K._frameEma>27&&K._pr>0.8){
+        K._pr=Math.max(0.8,Math.round((K._pr-0.2)*100)/100);
+        renderer.setPixelRatio(K._pr); resizeKingdom(); K._prCool=2500;
+      }else if(K._frameEma<12.5&&K._pr<K._prBase){
+        K._pr=Math.min(K._prBase,Math.round((K._pr+0.15)*100)/100);
+        renderer.setPixelRatio(K._pr); resizeKingdom(); K._prCool=4000;
+      }
+    }
+  }
   kAcc+=dt;
   var step=1/60,guard=0;
   while(kAcc>=step&&guard<5){
@@ -6933,6 +7529,12 @@ function kingdomFrame(ts){
   }
   if(guard>=5) kAcc=0;
   renderer.render(scene,camera);
+  if(renderer.info&&renderer.info.render)
+    K._perf={calls:renderer.info.render.calls,
+      triangles:renderer.info.render.triangles,
+      fps:Math.round(1000/Math.max(1,K._frameEma||16)),
+      frameMs:Math.round((K._frameEma||16)*10)/10,
+      pixelRatio:K._pr,quality:K.quality};
 }
 function updateKingdom(dt){
   if(K.msgT>0){
@@ -6942,6 +7544,7 @@ function updateKingdom(dt){
   updateDay(dt);
   updatePlayer(dt);
   updateNPCs(dt);
+  updateFestival(dt);
   if(K.mode==="battle"){
     if(K.battle) K.battle.time+=dt;
     updateUnits(dt);
@@ -9192,7 +9795,13 @@ window.KhufuKingdom={
       npcCount:(K.npcs||[]).length,
       empire:JSON.parse(JSON.stringify(ensureEmpire())),
       empireStage:empireStageDef().id,empireLevel:empireLevel(),
-      empireSite:(function(){ var s=empireNearSite(); return s?s.id:null; })()};
+      empireSite:(function(){ var s=empireNearSite(); return s?s.id:null; })(),
+      daily:ensureDaily().quests.map(function(q){ var def=dailyDef(q.id);
+        return {id:q.id,giver:def.giver,status:q.status,progress:q.progress,
+          kind:def.kind,action:def.action||null,res:def.res||null,count:def.count,
+          ready:dailyReady(q,def)}; }),
+      festival:festivalState(),
+      perf:K._perf||null};
   },
   enter:enterKingdom,exit:exitKingdom,
   switchChar:switchChar,buy:buyMarket,sell:sellMarket,
@@ -9231,6 +9840,36 @@ window.KhufuKingdom={
     K.units.slice().forEach(function(u){ if(u.side==="enemy"&&u.alive) damageUnit(u,99999,true); });
   },
   empireAction:empireAction,startFromZero:startFromZero,
+  dailyQuests:function(){ return ensureDaily().quests.map(function(q){
+    var def=dailyDef(q.id);
+    return {id:q.id,giver:def.giver,status:q.status,progress:q.progress,
+      kind:def.kind,action:def.action||null,res:def.res||null,count:def.count}; }); },
+  acceptDaily:function(id){
+    var d=ensureDaily();
+    for(var i=0;i<d.quests.length;i++){
+      if(d.quests[i].status==="offered"&&(!id||d.quests[i].id===id)){
+        var npc=npcByName(dailyDef(d.quests[i].id).giver);
+        if(npc&&talkDaily(npc)){
+          var def=dailyDef(d.quests[i].id);
+          return {id:def.id,giver:def.giver,kind:def.kind,
+            action:def.action||null,res:def.res||null,count:def.count};
+        }
+      }
+    }
+    return null;
+  },
+  deliverDaily:function(id){
+    var d=ensureDaily();
+    for(var i=0;i<d.quests.length;i++){
+      if(d.quests[i].status==="active"&&(!id||d.quests[i].id===id)){
+        var npc=npcByName(dailyDef(d.quests[i].id).giver);
+        if(npc) return talkDaily(npc)&&d.quests[i].status==="claimed";
+      }
+    }
+    return false;
+  },
+  startFestival:function(force){ return startFestival(!!force); },
+  claimFestival:claimFestival,
   buildingDefs:function(){ return BUILDING_DEFS.map(function(b){return b.id;}); },
   provinceDefs:function(){ return PROVINCES.map(function(p){return p.id;}); },
   missionDefs:function(){ return MISSIONS.map(function(m){return {id:m.id,type:m.type,char:m.char};}); }
