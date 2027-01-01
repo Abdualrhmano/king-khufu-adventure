@@ -469,10 +469,13 @@
   @media (max-height:700px){ #kCanvas{height:min(52dvh,520px);min-height:320px} }
   #kCanvas{height:min(66dvh,640px);min-height:400px}
   .k-hud{margin-bottom:8px}
-  .k-objective{position:absolute;top:10px;inset-inline-start:10px;z-index:6;max-width:min(350px,78%);
-    background:rgba(10,18,48,.88);color:#ffe9a8;border:1.5px solid var(--gold);border-radius:14px;
-    padding:8px 14px;font-weight:900;font-size:.95rem;line-height:1.55;pointer-events:none;
-    box-shadow:0 10px 26px rgba(0,0,0,.4)}
+  .k-objective{position:absolute;top:10px;inset-inline-start:10px;z-index:6;max-width:min(300px,72%);
+    background:rgba(10,18,48,.76);backdrop-filter:blur(4px);color:#ffe9a8;border:1.5px solid var(--gold);border-radius:12px;
+    padding:6px 11px;font-weight:900;font-size:.86rem;line-height:1.45;pointer-events:none;
+    box-shadow:0 8px 22px rgba(0,0,0,.35)}
+  /* visual-v5: سماء ذهبية بلا اخضرار، مشاعل فرعونية، شجر جميز ناعم، وواجهة هدف أخف */
+  /* visual-v6: حدائق وفوانيس ومسلات وشخصيات أكبر وإضاءة أدفأ */
+  #kCanvas{filter:saturate(1.09) contrast(1.03)}
   .k-objective small{display:block;color:#cfe3ff;font-size:.8rem;font-weight:800}
   .k-msg{top:auto;bottom:14px}
   .k-actions{background:linear-gradient(180deg,rgba(16,26,64,.96),rgba(10,18,48,.96));
@@ -4722,8 +4725,8 @@ function envTexture(kind){
       g.fillRect(rnd()*256,rnd()*256,2,2); }
     for(var sp2=0;sp2<26;sp2++){ g.fillStyle="rgba(196,152,86,.20)";
       g.beginPath(); g.ellipse(rnd()*256,rnd()*256,18+rnd()*40,7+rnd()*13,rnd()*3,0,7); g.fill(); }
-    for(var pb=0;pb<90;pb++){ g.fillStyle="rgba(140,104,58,.5)";
-      g.beginPath(); g.ellipse(rnd()*256,rnd()*256,2.4,1.6,0,0,7); g.fill(); }
+    for(var pb=0;pb<75;pb++){ g.fillStyle="rgba(176,136,76,.22)";
+      g.beginPath(); g.ellipse(rnd()*256,rnd()*256,2.2,1.4,0,0,7); g.fill(); }
   }else if(kind==="grass"){
     g.fillStyle="#5d9440"; g.fillRect(0,0,256,256);
     for(var gp=0;gp<60;gp++){ g.fillStyle="rgba("+(52+rnd()*40|0)+","+(118+rnd()*46|0)+",44,.35)";
@@ -5067,10 +5070,12 @@ function makeNile(){
   var nile=new THREE.Mesh(new THREE.PlaneGeometry(36,320),waterMat);
   nile.rotation.x=-Math.PI/2; nile.position.set(63,0.07,-40);
   scene.add(nile);
-  /* ضفة خضراء غربية وشرقية وقنوات ري */
+  /* ضفة خضراء غربية وشرقية وحافة حجرية ناعمة وقنوات ري */
   var bank=new THREE.Mesh(new THREE.PlaneGeometry(9,320),MATS.grass);
   bank.rotation.x=-Math.PI/2; bank.position.set(41.5,0.045,-40);
   bank.receiveShadow=true; scene.add(bank);
+  var quay=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.28,320),texMat("stone",1,36,0.92,0xdcc08e));
+  quay.position.set(45.3,0.12,-40); quay.receiveShadow=true; scene.add(quay);
   var bankE=new THREE.Mesh(new THREE.PlaneGeometry(16,320),MATS.grass);
   bankE.rotation.x=-Math.PI/2; bankE.position.set(89,0.045,-40);
   bankE.receiveShadow=true; scene.add(bankE);
@@ -5083,7 +5088,7 @@ function makeNile(){
 }
 function buildCity(){
   buildSky();
-  scene.fog=new THREE.Fog(0xecd9ae,95,330);
+  scene.fog=new THREE.Fog(0xf2dcb2,105,355);
   var ground=new THREE.Mesh(new THREE.PlaneGeometry(300,380),MATS.sand);
   ground.rotation.x=-Math.PI/2; ground.position.set(0,0,-55);
   ground.receiveShadow=true; scene.add(ground);
@@ -5172,6 +5177,19 @@ function buildCity(){
       var snemes=cone(0.58,0.8,MATS.lapis,0.92,1.78,0,sg,4); snemes.rotation.y=Math.PI/4;
     });
   }
+  /* مسلتان بقمتين ذهبيتين وبركة انعكاس أمام المعبد (visual-v6) */
+  [-13.5,13.5].forEach(function(ox){
+    box(2.6,1.0,2.6,MATS.stoneDark,27+ox,0.5,-16,scene);
+    tapered(1.5,11.5,1.5,0.62,glyphMat,27+ox,6.7,-16,scene);
+    var pyrTop=cone(1.05,1.5,MATS.gold,27+ox,13.2,-16,scene,4);
+    pyrTop.rotation.y=Math.PI/4;
+    addCollider(27+ox,-16,1.9);
+  });
+  var pool=new THREE.Mesh(new THREE.PlaneGeometry(13,5.5),
+    new THREE.MeshStandardMaterial({color:0x1d9db8,roughness:0.12,metalness:0.25,transparent:true,opacity:0.92}));
+  pool.rotation.x=-Math.PI/2; pool.position.set(27,0.06,-11.5); pool.receiveShadow=true; scene.add(pool);
+  box(13.8,0.22,0.5,MATS.stoneDark,27,0.11,-14.4,scene);
+  box(13.8,0.22,0.5,MATS.stoneDark,27,0.11,-8.6,scene);
   /* بيوت طينية */
   makeHouse(-27,-9,0.5,7,6,4.2); makeHouse(-31,7,1.2,8,6,4.8);
   makeHouse(-24,19,0.2,7,7,4); makeHouse(27,-7,-0.5,7,6,4.4);
@@ -5188,7 +5206,7 @@ function buildCity(){
   /* النيل بشيدر انعكاس شمسي وقوارب شراعية محمّلة */
   makeNile();
   for(var bi=0;bi<4;bi++){
-    var boat=new THREE.Group(); boat.position.set([54,62,58,68][bi]||60,0.22,[-10,26,-58,58][bi]||0); boat.scale.setScalar(1.18); scene.add(boat);
+    var boat=new THREE.Group(); boat.position.set([54,62,58,68][bi]||60,0.22,[-10,26,-58,58][bi]||0); boat.scale.setScalar(1.3); scene.add(boat);
     var hullMat=mat(bi%2?0x8a5527:0x7a4a22,0.85);
     tapered(2.3,0.9,8.2,0.82,hullMat,0,0.45,0,boat);
     box(2.5,0.28,8.5,MATS.woodDark,0,0.95,0,boat);
@@ -5446,16 +5464,16 @@ function buildCityDetail(){
     addCollider(sp[0],sp[1],0.9);
   });
   instanced(new THREE.CylinderGeometry(0.24,0.42,3.6,8),MATS.woodDark,shadeTrunks,true);
-  var canopyGeo=new THREE.IcosahedronGeometry(2.7,1);
+  var canopyGeo=new THREE.IcosahedronGeometry(2.65,2);
   (function(){ var pp=canopyGeo.attributes.position;
     for(var vi=0;vi<pp.count;vi++){
       var vx=pp.getX(vi),vy=pp.getY(vi),vz=pp.getZ(vi);
-      var vn=1+(Math.sin(vx*12.9+vy*78.2+vz*37.7)*43758.5%1)*0.16;
-      pp.setXYZ(vi,vx*vn,vy*vn,vz*vn);
+      var vn=1+(Math.sin(vx*3.1+vy*5.7+vz*4.3)*0.09);
+      pp.setXYZ(vi,vx*vn,vy*vn*0.86,vz*vn);
     }
     canopyGeo.computeVertexNormals(); })();
-  instanced(canopyGeo,new THREE.MeshStandardMaterial({color:0x478c52,roughness:0.95,flatShading:true}),canopies,true);
-  instanced(canopyGeo,new THREE.MeshStandardMaterial({color:0x5da364,roughness:0.95,flatShading:true}),canopies2,false);
+  instanced(canopyGeo,new THREE.MeshStandardMaterial({color:0x4b8f4e,roughness:0.92}),canopies,true);
+  instanced(canopyGeo,new THREE.MeshStandardMaterial({color:0x63a65e,roughness:0.92}),canopies2,false);
   /* ضفة بعيدة: مدينة ظلال ومعبد وكثبان غربية لعمق المنظر */
   var farHouses=[],farRoofs=[];
   for(var fh=0;fh<52;fh++){
@@ -5469,15 +5487,68 @@ function buildCityDetail(){
   for(var dn=0;dn<12;dn++)
     dunes.push([-96-hash(dn)*46,0,-110+dn*19,1,0.16+hash(dn+4)*0.12,0,hash(dn+2)*3,0,26+hash(dn+9)*22,15+hash(dn+12)*12]);
   instanced(new THREE.SphereGeometry(1,14,9),texMat("sand",6,3,1,0xe8cf9e),dunes,false);
-  /* فوانيس طرق وجرار مجمعة */
-  var lampPosts=[],lampHeads=[];
+  /* مشاعل ومباخر فرعونية مجمعة */
+  var lampPosts=[],lampBowls=[],lampHeads=[];
   [[-7,-20],[7,-20],[-7,20],[7,20],[-20,-7],[20,-7],[-20,7],[20,7],[38,-16],[38,16]].forEach(function(lp){
-    lampPosts.push([lp[0],1.5,lp[1],1]);
-    lampHeads.push([lp[0],3.15,lp[1],1,1.3]);
+    lampPosts.push([lp[0],1.45,lp[1],1]);
+    lampBowls.push([lp[0],2.96,lp[1],1]);
+    lampHeads.push([lp[0],3.24,lp[1],1,1.15]);
   });
-  instanced(new THREE.CylinderGeometry(0.07,0.1,3.0,7),MATS.woodDark,lampPosts,false);
-  K.lampMat=mat(0xffc65e,0.4,0,0xdd8a22);
-  instanced(new THREE.SphereGeometry(0.24,10,8),K.lampMat,lampHeads,false);
+  instanced(new THREE.CylinderGeometry(0.08,0.12,2.9,7),MATS.woodDark,lampPosts,false);
+  instanced(new THREE.CylinderGeometry(0.28,0.13,0.26,8),MATS.bronze,lampBowls,false);
+  K.lampMat=mat(0xffcf6b,0.35,0,0xe67e1c);
+  instanced(new THREE.ConeGeometry(0.18,0.46,7),K.lampMat,lampHeads,false);
+  /* visual-v6: حدائق زهور وأسيجة وفوانيس معلقة وجرار سوق وعريش أسطح — كلها مجمعة الرسم */
+  var flowerBeds=[],bloomA=[],bloomB=[],bloomC=[],hedges=[];
+  for(var fb=0;fb<28;fb++){
+    var fba=fb/28*Math.PI*2, fbr=16.4;
+    var fbx=Math.cos(fba)*fbr, fbz=Math.sin(fba)*fbr;
+    flowerBeds.push([fbx,0.16,fbz,1,1,0,-fba,0]);
+    hedges.push([Math.cos(fba)*17.6,0.42,Math.sin(fba)*17.6,1,1,0,-fba,0]);
+    for(var bl=0;bl<5;bl++){
+      var blo=(bl-2)*0.55, bx2=fbx+Math.cos(fba+Math.PI/2)*blo, bz2=fbz+Math.sin(fba+Math.PI/2)*blo;
+      (bl%3===0?bloomA:bl%3===1?bloomB:bloomC).push([bx2,0.52,bz2,0.85+hash(fb*7+bl)*0.5]);
+    }
+  }
+  [[-27,-4],[-31,12],[-24,24],[27,-2],[31,14],[24,26],[-12,33],[13,34],[38,2],[44,10]].forEach(function(hp,hi){
+    flowerBeds.push([hp[0],0.16,hp[1],1.25,1,0,hi*0.7,0]);
+    for(var bl2=0;bl2<6;bl2++)
+      (bl2%3===0?bloomA:bl2%3===1?bloomB:bloomC).push(
+        [hp[0]+(hash(hi*31+bl2)-0.5)*2.6,0.52,hp[1]+(hash(hi*47+bl2)-0.5)*1.2,0.8+hash(bl2+hi)*0.55]);
+  });
+  instanced(new THREE.BoxGeometry(3.1,0.32,1.15),mat(0x5a4028,1),flowerBeds,false);
+  instanced(new THREE.SphereGeometry(0.62,9,7),mat(0x2e6e3e,0.95),hedges,false);
+  instanced(new THREE.ConeGeometry(0.17,0.4,6),mat(0xe2543e,0.65),bloomA,false);
+  instanced(new THREE.ConeGeometry(0.17,0.4,6),mat(0xf2a7c3,0.65),bloomB,false);
+  instanced(new THREE.ConeGeometry(0.17,0.4,6),mat(0xe9b949,0.65),bloomC,false);
+  var hangLanterns=[];
+  for(var hl=0;hl<44;hl++){
+    var hla=hl/44*Math.PI*2;
+    hangLanterns.push([Math.cos(hla)*12.6,4.85-Math.abs(Math.sin(hla*4))*0.85,Math.sin(hla)*12.6,1,1.3]);
+  }
+  K.lampMat=K.lampMat||mat(0xffcf6b,0.35,0,0xe67e1c);
+  instanced(new THREE.SphereGeometry(0.17,8,7),K.lampMat,hangLanterns,false);
+  var amphorae=[],amphoraNecks=[],carpetStacks=[];
+  [[-11,9.5],[-7.5,14],[7.5,14],[11,9.5],[16,-3],[-16,-3],[20,4],[-20,4],[36,6],[40,-12]].forEach(function(ap,ai){
+    for(var am=0;am<4;am++){
+      var ax=ap[0]+(am-1.5)*0.85, az=ap[1]+(ai%2?0.5:-0.5);
+      amphorae.push([ax,0.55,az,1,1.35]);
+      amphoraNecks.push([ax,1.28,az,1]);
+    }
+    carpetStacks.push([ap[0]+2.6,0.45,ap[1],1,1,0,ai*0.6,0]);
+  });
+  instanced(new THREE.SphereGeometry(0.42,9,8),mat(0xb4662e,0.85),amphorae,false);
+  instanced(new THREE.CylinderGeometry(0.15,0.22,0.42,8),mat(0x9a5527,0.85),amphoraNecks,false);
+  instanced(new THREE.BoxGeometry(1.5,0.9,1.0),mat(0x8f2a3a,0.95),carpetStacks,false);
+  var pergolaBeams=[],roofJars=[];
+  [[-27,-9,7.6],[-31,7,8.6],[-24,19,7.2],[27,-7,7.9],[31,9,9.0],[24,21,7.4],[-12,28,7.7],[13,29,8.3]].forEach(function(hp2){
+    for(var pb2=0;pb2<5;pb2++)
+      pergolaBeams.push([hp2[0]+(pb2-2)*1.15,hp2[2],hp2[1],1,1,0,0.3,0]);
+    roofJars.push([hp2[0]+2.2,hp2[2]-0.5,hp2[1]+1.6,1,1.3]);
+    roofJars.push([hp2[0]-2.4,hp2[2]-0.5,hp2[1]-1.4,0.8,1.1]);
+  });
+  instanced(new THREE.BoxGeometry(0.16,0.16,4.6),MATS.woodDark,pergolaBeams,false);
+  instanced(new THREE.SphereGeometry(0.4,9,8),mat(0xb4662e,0.85),roofJars,false);
   /* غيوم خفيفة منفوشة تنساب */
   var cloudPuffs=[];
   for(var cl=0;cl<13;cl++){
@@ -5833,7 +5904,7 @@ function rebuildPlayerMesh(){
   K.playerMesh=makePerson({skin:d.skin,cloth:d.cloth,head:d.head,headColor:d.headColor,
     weapon:d.weapon,accent:d.accent,shield:d.shield,detail:true,torsoCloth:true,
     beard:K.char==="khufu"||K.char==="ramses",armor:K.char==="ramses"});
-  K.playerMesh.scale.setScalar(1.26);
+  K.playerMesh.scale.setScalar(1.34);
   K.playerMesh.position.copy(K.playerPos);
   K.playerMesh.rotation.y=K.faceYaw;
   scene.add(K.playerMesh);
@@ -5863,7 +5934,7 @@ function makeNPC(o){
     home:o.home||{x:o.x,z:o.z},work:o.work||null,noon:o.noon||null,evening:o.evening||null,
     job:o.job||"",activity:"",nightShift:!!o.nightShift,scale:o.scale||1,
     workLines:o.workLines||null,nightLines:o.nightLines||null};
-  if(!o.scale) npc.scale=(0.94+((o.name.length*37)%13)/100)*1.26;
+  if(!o.scale) npc.scale=(0.94+((o.name.length*37)%13)/100)*1.34;
   mesh.scale.setScalar(npc.scale);
   K.npcs.push(npc);
   return npc;
@@ -6033,11 +6104,11 @@ function buildKingdom(){
   if("outputColorSpace" in renderer && THREE.SRGBColorSpace)
     renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.24;
+  renderer.toneMappingExposure=1.31;
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x9fd3e8);
   camera=new THREE.PerspectiveCamera(55,16/9,0.1,420);
-  hemi=new THREE.HemisphereLight(0xcfe6f4,0xf0d096,1.02);
+  hemi=new THREE.HemisphereLight(0xd8ecf6,0xf4d69e,1.06);
   scene.add(hemi);
   /* ضوء ارتداد فيروزي من النيل يملأ الظلال بلا تكلفة ظل ثانية */
   var nileFill=new THREE.DirectionalLight(0x7fd4d8,0.32);
@@ -8178,18 +8249,27 @@ function updateDay(dt){
   if(t>0.84) dayness=0.06;
   var dusk=clamp(1-Math.abs(t-0.72)/0.14,0,1);
   sun.position.set(Math.cos(sunAngle)*90,12+dayness*85,42);
-  sun.intensity=0.25+dayness*1.75;
-  sun.color.setHSL(0.1-dusk*0.045,0.75,0.62+dusk*0.05);
-  hemi.intensity=0.32+dayness*0.58;
-  if(!updateDay._sky) updateDay._sky=new THREE.Color();
-  var sky=updateDay._sky.setHSL(0.58-dusk*0.5,0.55,0.16+dayness*0.52);
-  scene.background.copy(sky);
-  if(scene.fog) scene.fog.color.copy(sky).lerp(new THREE.Color(0xf2c184),dusk*0.55);
-  /* قبة السماء والنيل يتبعان الشمس: غروب ذهبي وبريق على الماء ونجوم ليلًا */
+  sun.intensity=0.28+dayness*1.85;
+  if(!updateDay._c){
+    updateDay._c={
+      dayTop:new THREE.Color(0x3b7fc4),duskTop:new THREE.Color(0x4c5b8c),nightTop:new THREE.Color(0x0b1326),
+      dayHor:new THREE.Color(0xcfe8f4),duskHor:new THREE.Color(0xf4a65a),nightHor:new THREE.Color(0x1a2844),
+      sunDay:new THREE.Color(0xfff2d6),sunDusk:new THREE.Color(0xff9e44),
+      sky:new THREE.Color(),top:new THREE.Color(),hor:new THREE.Color()
+    };
+  }
+  var C=updateDay._c, night=clamp(1-dayness*2.4,0,1);
+  sun.color.copy(C.sunDay).lerp(C.sunDusk,dusk);
+  hemi.intensity=0.35+dayness*0.62;
+  C.top.copy(C.dayTop).lerp(C.duskTop,dusk).lerp(C.nightTop,night);
+  C.hor.copy(C.dayHor).lerp(C.duskHor,dusk).lerp(C.nightHor,night);
+  C.sky.copy(C.hor).lerp(C.top,0.35);
+  scene.background.copy(C.sky);
+  if(scene.fog) scene.fog.color.copy(C.hor).lerp(C.duskHor,dusk*0.35);
+  /* قبة السماء والنيل يتبعان الشمس بألوان RGB دافئة دون المرور باللون الأخضر */
   if(K.skyUniforms){
-    var night=clamp(1-dayness*2.4,0,1);
-    K.skyUniforms.uTop.value.setHSL(0.59-dusk*0.09,0.62,0.10+dayness*0.34);
-    K.skyUniforms.uHorizon.value.setHSL(0.55-dusk*0.47,0.45+dusk*0.4,0.14+dayness*0.55);
+    K.skyUniforms.uTop.value.copy(C.top);
+    K.skyUniforms.uHorizon.value.copy(C.hor);
     K.skyUniforms.uSunDir.value.copy(sun.position).normalize();
     K.skyUniforms.uSunColor.value.copy(sun.color);
     K.skyUniforms.uDusk.value=dusk; K.skyUniforms.uNight.value=night;
@@ -8201,7 +8281,7 @@ function updateDay(dt){
       if(camera) K.waterUniforms.uCam.value.copy(camera.position);
     }
     if(K.cloudMat) K.cloudMat.color.setHSL(0.08,0.25+dusk*0.55,0.32+dayness*0.58);
-    if(K.nileFill) K.nileFill.intensity=0.10+dayness*0.24;
+    if(K.nileFill) K.nileFill.intensity=0.14+dayness*0.32;
   }
   var torchOn=dayness<0.42?1:0.12;
   torchLights.forEach(function(pl){ pl.intensity=torchOn*1.5; });
@@ -8272,7 +8352,7 @@ function updateNPCs(dt,now){
     npc.x=npc.mesh.position.x; npc.z=npc.mesh.position.z;
     if(npc.mesh.userData.setDetail){
       var pd=Math.hypot(npc.x-K.playerPos.x,npc.z-K.playerPos.z);
-      npc.mesh.userData.setDetail(pd<11||K.mode!=="city");
+      npc.mesh.userData.setDetail(pd<13||K.mode!=="city");
     }
     /* حركة العمل: ذراع تضرب/تحصد، وانحناء للفلاح، وهدوء النوم */
     var atk=working?0.16+0.16*Math.abs(Math.sin(npc.phase*0.9)):0;
@@ -8511,7 +8591,7 @@ function updateEnv(dt){
   if(K.birdWings&&K.birdBodies){
     if(!_envDummy) _envDummy=new THREE.Object3D();
     var flocks=[
-      {cx:46,cz:2,r:15,h:9.5,sp:0.055,ph:0},
+      {cx:46,cz:2,r:15,h:8.2,sp:0.055,ph:0},
       {cx:-6,cz:-34,r:44,h:37,sp:-0.042,ph:2.4},
       {cx:30,cz:30,r:26,h:19,sp:0.066,ph:4.6}
     ];
@@ -8525,12 +8605,12 @@ function updateEnv(dt){
       var flap=Math.sin(now*9+bi*1.37)*0.75;
       _envDummy.position.set(bx,by,bz);
       _envDummy.rotation.set(0,heading+Math.PI/2,0);
-      _envDummy.scale.setScalar(2.1);
+      _envDummy.scale.setScalar(2.6);
       _envDummy.updateMatrix(); K.birdBodies.setMatrixAt(bi,_envDummy.matrix);
       for(var w=0;w<2;w++){
         _envDummy.position.set(bx,by+0.05,bz);
         _envDummy.rotation.set(0,heading+Math.PI/2+(w?Math.PI:0),w?-flap:flap);
-        _envDummy.scale.setScalar(2.1);
+        _envDummy.scale.setScalar(2.6);
         _envDummy.updateMatrix(); K.birdWings.setMatrixAt(bi*2+w,_envDummy.matrix);
       }
     }

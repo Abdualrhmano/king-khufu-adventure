@@ -64,4 +64,8 @@ assert.ok(html.includes('id="kActMute"'), "kingdom mute button missing");
 assert.ok(html.includes("function speakNpc"), "resident speech missing");
 assert.ok(html.includes("updateAmbience"), "proximity ambience mix missing");
 assert.ok(html.includes("AudioSys.footstep()"), "footsteps missing");
+assert.ok(html.includes("visual-v5"), "visual v5 marker missing");
+assert.ok(html.includes("visual-v6"), "visual v6 marker missing");
+assert.ok(html.includes("hangLanterns"), "hanging lanterns missing");
+assert.ok(html.includes("flowerBeds"), "flower gardens missing");
 console.log(`smoke ok: ${scripts.length} scripts, ${ids.length} unique ids`);
