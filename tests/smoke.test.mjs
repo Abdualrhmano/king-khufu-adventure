@@ -78,4 +78,7 @@ assert.ok(html.includes("facadeBands"), "house facade kit missing");
 assert.ok(html.includes("marketRugs"), "richer market props missing");
 assert.ok(html.includes("K.cartDonkey"), "donkey cart daily life missing");
 assert.ok(html.includes("setView:function"), "automated view check API missing");
+assert.ok(html.includes("visual-v10"), "visual v10 marker missing");
+assert.ok(html.includes('class="k-break"'), "organized two-row HUD break missing");
+assert.ok(html.includes("{cx:8,cz:-32,r:7,h:13.5"), "opening-frame bird flock missing");
 console.log(`smoke ok: ${scripts.length} scripts, ${ids.length} unique ids`);

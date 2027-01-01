@@ -533,6 +533,18 @@
     #kingdom .k-objective{font-size:.82rem;padding:5px 10px}
     #kingdom .k-hud .k-title{font-size:1.05rem}
   }
+  /* visual-v10: HUD صفان منظمات دائمًا، عنوان بهامش أمان داخل الشريط،
+     شرائح موارد مدمجة، وطيور داخل إطار الافتتاحية على جهاز عبد الرحمن */
+  #kingdom .k-hud{padding:7px 14px;gap:5px 6px;justify-content:flex-start;overflow:visible}
+  #kingdom .k-hud .k-title{font-size:1.12rem;line-height:1.5;padding:0 6px;margin-inline-end:2px}
+  #kingdom .k-res{min-height:26px;padding:1px 9px;font-size:.86rem;white-space:nowrap}
+  #kingdom .k-bar{width:58px}
+  #kingdom .k-break{flex-basis:100%;height:0}
+  @media (max-width:1100px){
+    #kingdom .k-hud .k-title{font-size:1.05rem}
+    #kingdom .k-res{font-size:.82rem;padding:1px 8px}
+    #kingdom .k-bar{width:50px}
+  }
 </style>
 </head>
 <body>
@@ -678,6 +690,7 @@
       <span class="k-res">حجر <span id="kStone">0</span></span>
       <span class="k-res">بردي <span id="kPapyrus">0</span></span>
       <span class="k-res">جيش <span id="kArmy">0</span></span>
+      <span class="k-break" aria-hidden="true"></span>
       <span class="k-res">صحة <span class="k-bar"><i id="kHpFill"></i></span></span>
       <span class="k-res">طاقة <span class="k-bar energy"><i id="kEnergyFill"></i></span></span>
       <span class="k-res" id="kClock">نهار</span>
@@ -4589,7 +4602,7 @@ function kMsg(text,secs){
   K.msgT=secs||3.2;
 }
 function kHUD(){
-  k$("kCharName").textContent=charDef().name+" · "+charDef().role;
+  k$("kCharName").textContent=charDef().name;
   k$("kGold").textContent=kAr(K.gold);
   k$("kWheat").textContent=kAr(K.wheat);
   k$("kRep").textContent=kAr(K.rep);
@@ -4603,7 +4616,7 @@ function kHUD(){
       +(K.march?" · مسيرة إلى "+provinceDef(K.march.province).name:"");
   var es=k$("kEmpireStage");
   if(es&&typeof empireStageDef==="function"){ var st=empireStageDef();
-    es.textContent=st.name+" · مستوى "+kAr(empireLevel())+" · "+st.goal;
+    es.textContent=st.name+" · مستوى "+kAr(empireLevel());
     var ob=k$("kObjective");
     if(ob) ob.innerHTML="🎯 هدفك الآن: "+st.goal+"<small>مرحلة «"+st.name+"» · مستوى "+kAr(empireLevel())+" من ٢٠ — اقترب من الناس والأماكن واضغط E</small>"; }
   var kg=k$("kingdom"); if(kg) kg.classList.toggle("k-battle",K.mode==="battle");
@@ -5964,11 +5977,11 @@ function buildCityDetail(){
   K.birdCount=36;
   var wingGeo=new THREE.BufferGeometry();
   wingGeo.setAttribute("position",new THREE.Float32BufferAttribute(
-    [0,0,0.5, 0,0,-0.5, 1.75,0.16,0],3));
+    [0,0,0.65, 0,0,-0.65, 1.9,0.18,0],3));
   wingGeo.computeVertexNormals();
-  var birdMat=new THREE.MeshBasicMaterial({color:0x2a2430,side:THREE.DoubleSide,fog:false});
+  var birdMat=new THREE.MeshBasicMaterial({color:0x1d1826,side:THREE.DoubleSide,fog:false});
   K.birdWings=new THREE.InstancedMesh(wingGeo,birdMat,K.birdCount*2);
-  K.birdBodies=new THREE.InstancedMesh(new THREE.ConeGeometry(0.16,1.05,6),birdMat,K.birdCount);
+  K.birdBodies=new THREE.InstancedMesh(new THREE.ConeGeometry(0.2,1.25,6),birdMat,K.birdCount);
   K.birdWings.frustumCulled=false; K.birdBodies.frustumCulled=false;
   scene.add(K.birdWings); scene.add(K.birdBodies);
 }
@@ -8712,7 +8725,7 @@ function updateDay(dt){
     var s=(0.75+torchOn*0.55)*(1+Math.sin(performance.now()*0.012+i*1.7)*0.14);
     f.scale.set(s,s,s);
   });
-  var clockText=dayPhaseName(t)+" · يوم "+kAr(K.day)+" · "+seasonDef().name
+  var clockText=dayPhaseName(t)+" · يوم "+kAr(K.day)
     +(isFestivalDay()?" · "+(FESTIVAL_NAMES[seasonDef().id]||"عيد"):"");
   if(K._clockText!==clockText){ K._clockText=clockText; k$("kClock").textContent=clockText; }
 }
@@ -9031,26 +9044,27 @@ function updateEnv(dt){
   if(K.birdWings&&K.birdBodies){
     if(!_envDummy) _envDummy=new THREE.Object3D();
     var flocks=[
-      {cx:14,cz:-20,r:19,h:19,sp:0.05,ph:0},
-      {cx:54,cz:-10,r:15,h:14,sp:-0.045,ph:2.4},
-      {cx:-2,cz:26,r:23,h:23,sp:0.04,ph:4.6}
+      {cx:8,cz:-32,r:7,h:13.5,sp:0.05,ph:0},
+      {cx:48,cz:-16,r:13,h:12,sp:-0.045,ph:2.4},
+      {cx:2,cz:18,r:18,h:17,sp:0.04,ph:4.6}
     ];
     for(var bi=0;bi<K.birdCount;bi++){
       var fl=flocks[bi%3], idx=Math.floor(bi/3);
-      var ang=now*fl.sp+fl.ph+idx*0.038;
-      var bx=fl.cx+Math.cos(ang)*(fl.r+idx*0.55);
-      var bz=fl.cz+Math.sin(ang)*(fl.r+idx*0.55);
+      var ang=now*fl.sp+fl.ph+idx*0.16;
+      var bx=fl.cx+Math.cos(ang)*(fl.r+(idx%4)*1.7);
+      var bz=fl.cz+Math.sin(ang)*(fl.r+(idx%4)*1.7);
       var by=fl.h+Math.sin(now*0.7+bi)*1.6+(idx%3)*0.8;
+      if(!K._birdPos) K._birdPos=[]; K._birdPos[bi]=[bx,by,bz];
       var heading=Math.atan2(-Math.sin(ang)*Math.sign(fl.sp),Math.cos(ang)*Math.sign(fl.sp));
       var flap=Math.sin(now*9+bi*1.37)*0.75;
       _envDummy.position.set(bx,by,bz);
       _envDummy.rotation.set(0,heading+Math.PI/2,0);
-      _envDummy.scale.setScalar(1.7);
+      _envDummy.scale.setScalar(1.35);
       _envDummy.updateMatrix(); K.birdBodies.setMatrixAt(bi,_envDummy.matrix);
       for(var w=0;w<2;w++){
         _envDummy.position.set(bx,by+0.05,bz);
         _envDummy.rotation.set(0,heading+Math.PI/2+(w?Math.PI:0),w?-flap:flap);
-        _envDummy.scale.setScalar(1.7);
+        _envDummy.scale.setScalar(1.35);
         _envDummy.updateMatrix(); K.birdWings.setMatrixAt(bi*2+w,_envDummy.matrix);
       }
     }
@@ -11352,6 +11366,11 @@ window.KhufuKingdom={
           ready:dailyReady(q,def)}; }),
       festival:festivalState(),
       perf:K._perf||null,
+      birds:(function(){ var pos=K._birdPos||[],inF=0;
+        if(camera) pos.forEach(function(p){ var v=new THREE.Vector3(p[0],p[1],p[2]).project(camera);
+          if(Math.abs(v.x)<0.92&&Math.abs(v.y)<0.92&&v.z<1) inF++; });
+        return {count:K.birdCount||0,inFrame:inF,
+          pos:pos.slice(0,6).map(function(p){return p.map(function(n){return Math.round(n)});})}; })(),
       audio:{loaded:AudioSys.ambLoaded,ambOn:AudioSys.ambOn,muted:AudioSys.muted,
         volume:AudioSys.volume,levels:AudioSys._ambLevels||null,
         loops:Object.keys(AudioSys.amb)}};
