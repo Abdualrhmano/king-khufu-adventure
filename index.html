@@ -463,6 +463,47 @@
     #kCanvas{height:min(52dvh,460px);min-height:320px}
     .k-btn{min-height:40px;padding:7px 11px;font-size:.9rem}
   }
+  /* ---------- دفعة الشكل v3 visual-v3: واجهة هادئة وشاشة لعب أكبر ---------- */
+  .k-vol{display:inline-flex;align-items:center;gap:8px;color:#f3e3bb;font-weight:800;font-size:.85rem;background:rgba(255,255,255,.06);border:1px solid rgba(243,227,187,.25);border-radius:12px;padding:6px 12px}
+  .k-vol input{width:110px;accent-color:#e8b64c}
+  @media (max-height:700px){ #kCanvas{height:min(52dvh,520px);min-height:320px} }
+  #kCanvas{height:min(66dvh,640px);min-height:400px}
+  .k-hud{margin-bottom:8px}
+  .k-objective{position:absolute;top:10px;inset-inline-start:10px;z-index:6;max-width:min(350px,78%);
+    background:rgba(10,18,48,.88);color:#ffe9a8;border:1.5px solid var(--gold);border-radius:14px;
+    padding:8px 14px;font-weight:900;font-size:.95rem;line-height:1.55;pointer-events:none;
+    box-shadow:0 10px 26px rgba(0,0,0,.4)}
+  .k-objective small{display:block;color:#cfe3ff;font-size:.8rem;font-weight:800}
+  .k-msg{top:auto;bottom:14px}
+  .k-actions{background:linear-gradient(180deg,rgba(16,26,64,.96),rgba(10,18,48,.96));
+    border:1.5px solid rgba(233,185,73,.55);border-radius:18px;padding:10px;margin-top:10px;
+    box-shadow:0 16px 40px rgba(0,0,0,.4)}
+  .k-btn{background:linear-gradient(180deg,#fdf3d8,#ecd9a8);color:#3a2703;
+    border:1.5px solid rgba(138,95,12,.55);box-shadow:0 3px 0 rgba(90,58,8,.8)}
+  .k-btn.alt{background:linear-gradient(180deg,#2c4a8f,#1d3570);color:#eaf1ff;border-color:rgba(168,200,255,.5);
+    box-shadow:0 3px 0 #0d1c42}
+  .k-btn.teal{background:linear-gradient(180deg,#27c2b2,#0d8a7e);color:#eafffb;border-color:rgba(127,232,218,.55);
+    box-shadow:0 3px 0 #06473f}
+  .k-btn.danger{background:linear-gradient(180deg,#c94f30,#a03a20);color:#fff1e8;border-color:rgba(255,176,138,.5);
+    box-shadow:0 3px 0 #5c1f0e}
+  .k-btn.primary{font-size:1.08rem;padding:12px 26px;border-radius:15px;
+    background:linear-gradient(180deg,#ffd873,#e9b949 55%,#c98f1d);color:#2b1a00;
+    border-color:#8a5f0c;box-shadow:0 4px 0 #8a5f0c,0 10px 24px rgba(233,185,73,.35)}
+  .k-btn.quiet{background:rgba(255,246,220,.1);color:#f7ead0;border-color:rgba(233,185,73,.45);
+    box-shadow:none}
+  .k-more{display:none;flex-wrap:wrap;gap:6px;justify-content:center;width:100%;
+    border-top:1px dashed rgba(233,185,73,.4);padding-top:10px;margin-top:2px}
+  .k-more.on{display:flex}
+  .k-rts{display:none;background:linear-gradient(180deg,rgba(64,22,16,.96),rgba(40,14,10,.96));
+    border:1.5px solid rgba(255,176,138,.45);border-radius:18px;padding:10px}
+  #kingdom.k-battle .k-rts{display:flex}
+  .k-hint{max-width:980px;margin:10px auto 0;text-align:center;line-height:1.9;
+    font-size:.9rem;font-weight:700;color:var(--muted);padding:0 12px;overflow-wrap:anywhere}
+  @media (max-width:640px){
+    #kCanvas{height:min(58dvh,520px);min-height:340px}
+    .k-objective{font-size:.85rem;padding:6px 10px}
+    .k-btn.primary{font-size:1rem;padding:11px 18px}
+  }
 </style>
 </head>
 <body>
@@ -616,6 +657,7 @@
     </div>
     <div class="k-stage" id="kStage">
       <canvas id="kCanvas" aria-label="مدينة فرعونية ثلاثية الأبعاد: تجول بالأسهم أو العصا الافتراضية، واسحب لتدوير الكاميرا، واضرب بحرف J واصد بحرف K وخاصة بحرف L"></canvas>
+      <div class="k-objective" id="kObjective" aria-live="polite"></div>
       <div class="k-msg" id="kMsg" aria-live="polite"></div>
       <div class="k-prompt" id="kPrompt"></div>
       <div class="k-touch" aria-label="تحكم المملكة باللمس">
@@ -661,25 +703,32 @@
       </div>
     </div>
     <div class="k-actions" aria-label="أوامر المملكة">
-      <button class="k-btn teal" id="kActInteract" type="button">تحدث / تفاعل</button>
-      <button class="k-btn" id="kActChars" type="button">الشخصيات</button>
-      <button class="k-btn" id="kActMarket" type="button">السوق الفرعوني</button>
-      <button class="k-btn alt" id="kActArmy" type="button">تجنيد الجنود</button>
-      <button class="k-btn danger" id="kActWar" type="button">خريطة الحرب</button>
-      <button class="k-btn" id="kActQuest" type="button">المهام والطعام</button>
+      <button class="k-btn primary" id="kActInteract" type="button">تحدث / تفاعل</button>
       <button class="k-btn teal" id="kActEmpire" type="button">رحلة الإمبراطورية</button>
-      <button class="k-btn teal" id="kActCity" type="button">المدينة والمباني</button>
-      <button class="k-btn alt" id="kActTech" type="button">التقنيات</button>
-      <button class="k-btn danger" id="kActCampaign" type="button">الحملة والمقاطعات</button>
-      <button class="k-btn" id="kActDiplo" type="button">الدبلوماسية</button>
-      <button class="k-btn alt" id="kCamLeft" type="button" aria-label="تدوير الكاميرا يسارًا">كاميرا ◀</button>
-      <button class="k-btn alt" id="kCamRight" type="button" aria-label="تدوير الكاميرا يمينًا">كاميرا ▶</button>
-      <span id="kOrderBtns" style="display:none">
-        <button class="k-btn danger" data-order="attack" type="button">أمر: هجوم</button>
-        <button class="k-btn alt" data-order="defend" type="button">أمر: ثبات</button>
-        <button class="k-btn" data-order="retreat" type="button">أمر: تراجع</button>
-      </span>
-      <button class="k-btn" id="kActExit" type="button">عودة للمغامرة</button>
+      <button class="k-btn" id="kActMarket" type="button">السوق الفرعوني</button>
+      <button class="k-btn" id="kActCity" type="button">المدينة والمباني</button>
+      <button class="k-btn danger" id="kActWar" type="button">الجيش والحرب</button>
+      <button class="k-btn quiet" id="kActMore" type="button" aria-expanded="false">المزيد ▾</button>
+      <div class="k-more" id="kMoreActions">
+        <button class="k-btn" id="kActChars" type="button">الشخصيات</button>
+        <button class="k-btn alt" id="kActArmy" type="button">تجنيد الجنود</button>
+        <button class="k-btn" id="kActQuest" type="button">المهام والطعام</button>
+        <button class="k-btn alt" id="kActTech" type="button">التقنيات</button>
+        <button class="k-btn danger" id="kActCampaign" type="button">الحملة والمقاطعات</button>
+        <button class="k-btn" id="kActDiplo" type="button">الدبلوماسية</button>
+        <button class="k-btn danger" id="kActSkirmish" type="button">مناوشة تدريبية ٤٠ جنديًا</button>
+        <button class="k-btn teal" id="kActCinematic" type="button">مشهد «خوفو يتكلم»</button>
+        <button class="k-btn alt" id="kCamLeft" type="button" aria-label="تدوير الكاميرا يسارًا">كاميرا ◀</button>
+        <button class="k-btn alt" id="kCamRight" type="button" aria-label="تدوير الكاميرا يمينًا">كاميرا ▶</button>
+        <span id="kOrderBtns" style="display:none">
+          <button class="k-btn danger" data-order="attack" type="button">أمر: هجوم</button>
+          <button class="k-btn alt" data-order="defend" type="button">أمر: ثبات</button>
+          <button class="k-btn" data-order="retreat" type="button">أمر: تراجع</button>
+        </span>
+        <button class="k-btn alt" id="kActMute" type="button" aria-pressed="false">🔊 كتم الصوت</button>
+        <label class="k-vol">مستوى الصوت <input id="kVol" type="range" min="0" max="100" value="80" aria-label="مستوى الصوت"></label>
+        <button class="k-btn quiet" id="kActExit" type="button">عودة للمغامرة</button>
+      </div>
     </div>
 
     <div class="k-rts" aria-label="قيادة الجيش والتشكيلات">
@@ -694,10 +743,9 @@
       <button class="k-btn" type="button" data-group="archer" aria-pressed="false">رماة</button>
       <button class="k-btn" type="button" data-group="spearman" aria-pressed="false">رمّاحون</button>
       <button class="k-btn" type="button" data-group="chariot" aria-pressed="false">عربات</button>
-      <button class="k-btn danger" id="kActSkirmish" type="button">مناوشة ٤٠ جنديًا</button>
-      <button class="k-btn teal" id="kActCinematic" type="button">مشهد «خوفو يتكلم»</button>
     </div>
-    <div class="hint">ابنِ ١٢ مبنى بطابور عمال، وابحث تقنيات الاقتصاد والجيش والعمران، ووسّع الحملة عبر ١٢ مقاطعة و١٢ مهمة قصصية ناطقة حتى قادش. في المملكة: اسحب لتدوير الكاميرا وعجلة الفأرة/قرصة للتكبير، وفي المعركة الكاميرا علوية قيادية ·  <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم للتجول · اسحب على الشاشة لتدوير الكاميرا · <kbd>E</kbd> تحدث · <kbd>J</kbd> ضرب (مطولًا = ثقيلة) · <kbd>K</kbd> صدّ · <kbd>مسافة</kbd> اندفاع · <kbd>L</kbd> خاصة · <kbd>١</kbd>–<kbd>٤</kbd> تبديل الشخصية</div>
+    <div class="k-hint">هدفك: ابدأ من الصفر، اعمل بيدك، وابنِ بيتك ومزرعتك وجيشك وهرمك حتى الإمبراطورية.<br>
+    تحرك <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم · اسحب لتدوير الكاميرا · عجلة الفأرة للتكبير · <kbd>E</kbd> تحدث · <kbd>J</kbd> ضرب · <kbd>K</kbd> صدّ · <kbd>مسافة</kbd> اندفاع · <kbd>L</kbd> خاصة</div>
   </section>
 
   <div class="touch" aria-label="أزرار تحكم باللمس">
@@ -720,6 +768,7 @@
   </div>
 </div>
 
+<script src="audio/ambience-data.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1042,18 +1091,24 @@ var LEVEL_BUILDERS=[level1,level2,level3,level4,level5,level6];
 /* ---------------- الصوت والموسيقى (WebAudio أصلي) ---------------- */
 var AudioSys = {
   ctx:null, master:null, musicGain:null, sfxGain:null, muted:false,
+  /* audio-v3: ملفات محيط منتجة محليًا في audio/ + مستوى صوت محفوظ */
+  volume:(function(){ try{ var v=parseFloat(localStorage.getItem("khufu-volume"));
+    return isFinite(v)?Math.max(0,Math.min(1,v)):0.8; }catch(e){ return 0.8; } })(),
+  ambGain:null, amb:{}, ambBuffers:{}, ambOn:false, ambLoaded:0,
   step:0, nextNote:0,
   init:function(){
     if(this.ctx){ if(this.ctx.state==="suspended") this.ctx.resume(); return; }
     var AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) return;
     this.ctx = new AC();
-    this.master = this.ctx.createGain(); this.master.gain.value = this.muted?0:0.9;
+    this.master = this.ctx.createGain(); this.master.gain.value = this.muted?0:0.9*this.volume;
     this.master.connect(this.ctx.destination);
     this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0.15;
     this.musicGain.connect(this.master);
     this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 0.5;
     this.sfxGain.connect(this.master);
+    this.ambGain = this.ctx.createGain(); this.ambGain.gain.value = 0.9;
+    this.ambGain.connect(this.master);
     this.nextNote = this.ctx.currentTime + 0.1;
   },
   tone:function(freq,dur,type,vol,when,slideTo,dest){
@@ -1133,7 +1188,86 @@ var AudioSys = {
   },
   setMuted:function(m){
     this.muted=m;
-    if(this.master) this.master.gain.value = m?0:0.9;
+    if(this.master) this.master.gain.value = m?0:0.9*this.volume;
+    if(m&&"speechSynthesis" in window) window.speechSynthesis.cancel();
+  },
+  setVolume:function(v){
+    this.volume=Math.max(0,Math.min(1,v));
+    try{ localStorage.setItem("khufu-volume",String(this.volume)); }catch(e){}
+    if(this.master&&!this.muted) this.master.gain.value=0.9*this.volume;
+  },
+  /* تحميل ملفات المحيط المنتجة محليًا (نيل/طيور/سوق/رياح/حرفة/خطوة) */
+  loadAmbience:function(){
+    var self=this; if(!this.ctx||this._ambLoading) return; this._ambLoading=true;
+    ["nile","birds","market","wind","craft","step"].forEach(function(name){
+      var embedded=(window.KHUFU_AMBIENCE||{})[name];
+      var getBuf=embedded?Promise.resolve((function(b64){
+          var bin=atob(b64), bytes=new Uint8Array(bin.length);
+          for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+          return bytes.buffer;
+        })(embedded))
+        :fetch("audio/"+name+".mp3").then(function(r){
+          if(!r.ok) throw new Error(name+" "+r.status); return r.arrayBuffer();
+        });
+      getBuf.then(function(buf){
+        return self.ctx.decodeAudioData(buf);
+      }).then(function(decoded){
+        self.ambBuffers[name]=decoded; self.ambLoaded++;
+        if(self.ambOn&&name!=="step") self._startLoop(name);
+      }).catch(function(){ /* غياب ملف لا يكسر اللعبة: تبقى الموسيقى والمؤثرات */ });
+    });
+  },
+  _startLoop:function(name){
+    if(!this.ctx||!this.ambBuffers[name]||this.amb[name]) return;
+    var src=this.ctx.createBufferSource(); src.buffer=this.ambBuffers[name]; src.loop=true;
+    var g=this.ctx.createGain(); g.gain.value=0;
+    src.connect(g); g.connect(this.ambGain); src.start();
+    this.amb[name]={src:src,gain:g,level:0};
+  },
+  startAmbience:function(){
+    this.init(); if(!this.ctx) return;
+    this.ambOn=true; this.loadAmbience();
+    var self=this;
+    Object.keys(this.ambBuffers).forEach(function(n){ if(n!=="step") self._startLoop(n); });
+  },
+  stopAmbience:function(){
+    this.ambOn=false; var self=this;
+    Object.keys(this.amb).forEach(function(n){
+      var a=self.amb[n];
+      try{ a.gain.gain.setTargetAtTime(0,self.ctx.currentTime,0.15);
+        setTimeout(function(){ try{a.src.stop();}catch(e){} },600); }catch(e){}
+    });
+    this.amb={};
+  },
+  /* مزج المحيط حسب قرب اللاعب: النيل شرقًا، السوق عند الميدان، الحرفة عند الحداد */
+  updateAmbience:function(px,pz,dayT,craftPos){
+    if(!this.ctx||!this.ambOn) return;
+    var day=(dayT>0.16&&dayT<0.68)?1:Math.max(0,1-Math.abs(dayT-0.42)*3.2);
+    var dMarket=Math.hypot(px-0,pz-6);
+    var dCraft=craftPos?Math.hypot(px-craftPos.x,pz-craftPos.z):99;
+    var levels={
+      nile:0.16+0.62*Math.max(0,Math.min(1,(px-6)/34)),
+      birds:0.5*day,
+      market:0.62*Math.max(0,1-dMarket/46),
+      wind:0.30,
+      craft:0.7*Math.max(0,1-dCraft/26)
+    };
+    var t=this.ctx.currentTime, self=this;
+    Object.keys(levels).forEach(function(n){
+      var a=self.amb[n]; if(!a) return;
+      if(Math.abs(a.level-levels[n])>0.02){
+        a.level=levels[n];
+        a.gain.gain.setTargetAtTime(levels[n],t,0.6);
+      }
+    });
+    this._ambLevels=levels;
+  },
+  footstep:function(){
+    if(!this.ctx||this.muted||!this.ambBuffers.step) return;
+    var src=this.ctx.createBufferSource(); src.buffer=this.ambBuffers.step;
+    src.playbackRate.value=0.88+Math.random()*0.28;
+    var g=this.ctx.createGain(); g.gain.value=0.5;
+    src.connect(g); g.connect(this.sfxGain); src.start();
   }
 };
 
@@ -4384,12 +4518,12 @@ var K={
   owned:{weapon:0,armor:0,horse:0,cart:0},
   army:{infantry:0,archer:0,spearman:0,chariot:0,priest:0},
   atkUp:0,defUp:0,wins:0,nationWins:{},lastCoins:0,started:false,
-  questWheat:0,questDone:0,blessingCd:0,msgT:0,dayT:0.32,
-  yaw:0,pitch:0.54,dist:16,keys:{},joy:{x:0,y:0,on:false},
+  questWheat:0,questDone:0,blessingCd:0,msgT:0,dayT:0.58,
+  yaw:-1.15,pitch:0.3,dist:12.5,keys:{},joy:{x:0,y:0,on:false},
   combo:0,comboT:0,atkCd:0,holdT:-1,heavyDone:false,blocking:false,
   dashT:0,dashCd:0,invuln:0,order:"attack",battle:null,shake:0,
   units:[],projectiles:[],effects:[],npcs:[],sheaves:[],boats:[],torches:[],
-  colliders:[],trainingGroup:null,playerMesh:null,playerPos:null,faceYaw:Math.PI,
+  colliders:[],trainingGroup:null,playerMesh:null,playerPos:null,faceYaw:2.1,
   walkPhase:0,atkAnim:0,ambientT:3,panel:null,nearNpc:null,day:1,hungryArmy:false,
   buildings:{farm:0,barracks:0,market:0,temple:0},rally:null,quality:"high",
   stone:0,papyrus:0,formation:"line",group:"all",seenIntro:false,dlg:null,voiceMuted:false,
@@ -4440,7 +4574,10 @@ function kHUD(){
       +(K.march?" · مسيرة إلى "+provinceDef(K.march.province).name:"");
   var es=k$("kEmpireStage");
   if(es&&typeof empireStageDef==="function"){ var st=empireStageDef();
-    es.textContent=st.name+" · مستوى "+kAr(empireLevel())+" · "+st.goal; }
+    es.textContent=st.name+" · مستوى "+kAr(empireLevel())+" · "+st.goal;
+    var ob=k$("kObjective");
+    if(ob) ob.innerHTML="🎯 هدفك الآن: "+st.goal+"<small>مرحلة «"+st.name+"» · مستوى "+kAr(empireLevel())+" من ٢٠ — اقترب من الناس والأماكن واضغط E</small>"; }
+  var kg=k$("kingdom"); if(kg) kg.classList.toggle("k-battle",K.mode==="battle");
   k$("kHpFill").style.width=clamp(K.hp/charDef().hp*100,0,100)+"%";
   k$("kEnergyFill").style.width=clamp(K.energy,0,100)+"%";
 }
@@ -4459,9 +4596,9 @@ function mat(color,rough,metal,emissive){
 var MATS={};
 function initMats(){
   MATS={
-    sand:texMat("sand",26,32,1),sandDark:mat(0xc9a86a,1),stone:texMat("stone",2,2,0.92),
-    stoneDark:mat(0xa87c40,0.9),mud:texMat("mud",2,1.6,0.97),mudDark:texMat("mud",2,1.6,0.97,0xb9906a),
-    plaster:texMat("plaster",2,1.6,0.94),grass:texMat("grass",8,30,1),
+    sand:texMat("sand",26,32,1,0xe6c88f),sandDark:mat(0xc9a86a,1),stone:texMat("stone",2,2,0.92),
+    stoneDark:mat(0xa87c40,0.9),mud:texMat("mud",3.2,2.4,0.97),mudDark:texMat("mud",3.2,2.4,0.97,0xb9906a),
+    plaster:texMat("plaster",3,2.2,0.94),grass:texMat("grass",8,30,1),
     linen:texMat("linen",2,2,0.92),
     wood:mat(0x7a4a22,0.9),woodDark:mat(0x5a3418,0.9),gold:mat(0xe9b949,0.32,0.85),
     lapis:mat(0x1d3fae,0.55),teal:mat(0x1fb6a6,0.6),red:mat(0xb02a20,0.75),
@@ -4609,13 +4746,13 @@ function makePalm(x,z,s){
     var frond=cone(0.34,4.1,i%2?MATS.palm:MATS.palmDark,
       crownX+Math.cos(a)*1.55,7.0,Math.sin(a)*1.55,g,6);
     frond.rotation.z=Math.cos(a)*1.42; frond.rotation.x=-Math.sin(a)*1.42;
-    frond.scale.set(0.42,1,0.14);
+    frond.scale.set(0.66,1,0.3);
   }
   for(var j=0;j<4;j++){
     var a2=j/4*Math.PI*2+0.35;
     var up=cone(0.28,3.0,mat(0x3f9e57,0.9),crownX+Math.cos(a2)*0.95,7.55,Math.sin(a2)*0.95,g,6);
     up.rotation.z=Math.cos(a2)*0.95; up.rotation.x=-Math.sin(a2)*0.95;
-    up.scale.set(0.42,1,0.14);
+    up.scale.set(0.6,1,0.28);
   }
   sph(0.3,MATS.wood,crownX,6.65,0,g).scale.y=0.8;
   [[0.42,0.18],[-0.38,-0.14]].forEach(function(dp){
@@ -4674,15 +4811,20 @@ function makeStall(x,z,rot,c1,c2){
   box(3.4,0.9,1.5,MATS.wood,0,0.55,0,g);
   var posts=[[-1.6,-0.7],[1.6,-0.7],[-1.6,0.7],[1.6,0.7]];
   for(var i=0;i<4;i++) cyl(0.07,0.07,2.7,MATS.woodDark,posts[i][0],1.35,posts[i][1],g,7);
-  var canopy=new THREE.Mesh(new THREE.BoxGeometry(4.1,0.14,2.3),
-    new THREE.MeshStandardMaterial({map:stripeTexture(c1,c2),roughness:0.9}));
-  canopy.position.set(0,2.85,0); canopy.rotation.x=0.14;
-  canopy.castShadow=true; g.add(canopy);
+  var canopyMat=new THREE.MeshStandardMaterial({map:stripeTexture(c1,c2),roughness:0.9});
+  [-1,1].forEach(function(sd){
+    var slope=new THREE.Mesh(new THREE.BoxGeometry(4.3,0.12,1.65),canopyMat);
+    slope.position.set(0,3.02,sd*0.68); slope.rotation.x=-sd*0.42;
+    slope.castShadow=true; g.add(slope);
+  });
+  box(4.3,0.16,0.3,MATS.woodDark,0,3.32,0,g);
+  var valance=new THREE.Mesh(new THREE.BoxGeometry(4.3,0.42,0.06),canopyMat);
+  valance.position.set(0,2.62,1.32); g.add(valance);
   var goods=[0xe9b949,0xb02a20,0x1fb6a6,0xf3ecd4,0xe08a4e];
   for(i=0;i<5;i++){
     var gm=mat(goods[i],0.7);
-    if(i%2) sph(0.3,gm,-1.25+i*0.62,1.22,0.15,g);
-    else cyl(0.26,0.34,0.62,gm,-1.25+i*0.62,1.3,0.1,g,10);
+    if(i%2) sph(0.38,gm,-1.25+i*0.62,1.28,0.15,g);
+    else cyl(0.32,0.42,0.78,gm,-1.25+i*0.62,1.38,0.1,g,10);
   }
   box(0.8,0.8,0.8,MATS.woodDark,-2.15,0.4,0.5,g);
   cyl(0.42,0.52,0.95,mat(0xd9c08a,1),2.15,0.48,0.45,g,10);
@@ -4755,7 +4897,7 @@ function buildSky(){
 function makeNile(){
   K.waterUniforms={
     uTime:{value:0},uSunDir:{value:new THREE.Vector3(0.6,0.5,0.4)},
-    uDeep:{value:new THREE.Color(0x146b84)},uShallow:{value:new THREE.Color(0x2fa8b8)},
+    uDeep:{value:new THREE.Color(0x0c5578)},uShallow:{value:new THREE.Color(0x1d9db8)},
     uSky:{value:new THREE.Color(0x9fd3e8)},uSunColor:{value:new THREE.Color(0xffd98a)},
     uDusk:{value:0},uCam:{value:new THREE.Vector3()}
   };
@@ -4814,9 +4956,14 @@ function buildCity(){
   ground.rotation.x=-Math.PI/2; ground.position.set(0,0,-55);
   ground.receiveShadow=true; scene.add(ground);
   /* ميدان المدينة وطرق حجرية */
-  var plaza=new THREE.Mesh(new THREE.CircleGeometry(14,40),texMat("stone",7,7,0.95));
+  var plaza=new THREE.Mesh(new THREE.CircleGeometry(14,40),texMat("stone",13,13,0.95,0xdcc08e));
   plaza.rotation.x=-Math.PI/2; plaza.position.y=0.03; plaza.receiveShadow=true; scene.add(plaza);
-  var pathMat=texMat("stone",3,9,1,0xe8d2a2);
+  [[13.2,0xe9b949],[10.6,0x1fb6a6],[7.8,0xb02a20]].forEach(function(rg){
+    var ring=new THREE.Mesh(new THREE.RingGeometry(rg[0]-0.32,rg[0],48),
+      new THREE.MeshStandardMaterial({color:rg[1],roughness:0.7}));
+    ring.rotation.x=-Math.PI/2; ring.position.y=0.045; ring.receiveShadow=true; scene.add(ring);
+  });
+  var pathMat=texMat("stone",9,9,1,0xe8d2a2);
   [[0,-24,7,36],[0,22,7,30],[-24,0,34,6],[24,0,34,6]].forEach(function(p){
     var path=new THREE.Mesh(new THREE.PlaneGeometry(p[2],p[3]),pathMat);
     path.rotation.x=-Math.PI/2; path.position.set(p[0],0.025,p[1]);
@@ -4898,7 +5045,7 @@ function buildCity(){
   /* النيل بشيدر انعكاس شمسي وقوارب شراعية محمّلة */
   makeNile();
   for(var bi=0;bi<4;bi++){
-    var boat=new THREE.Group(); boat.position.set(54+bi*6.5,0.22,-95+bi*52); scene.add(boat);
+    var boat=new THREE.Group(); boat.position.set([54,62,58,68][bi]||60,0.22,[-10,26,-58,58][bi]||0); boat.scale.setScalar(1.18); scene.add(boat);
     var hullMat=mat(bi%2?0x8a5527:0x7a4a22,0.85);
     box(2.3,0.85,8.2,hullMat,0,0.42,0,boat);
     box(2.5,0.28,8.5,MATS.woodDark,0,0.95,0,boat);
@@ -5128,7 +5275,7 @@ function buildCityDetail(){
     for(var k=0;k<9;k++){
       var a=k/9*Math.PI*2+idx;
       (k%2?frondsA:frondsB).push([cx+Math.cos(a)*1.6*sc,cy,sp[1]+Math.sin(a)*1.6*sc,
-        sc,sc,-Math.sin(a)*1.42,0,Math.cos(a)*1.42,0.42*sc,0.15*sc]);
+        sc,sc,-Math.sin(a)*1.3,0,Math.cos(a)*1.3,0.68*sc,0.32*sc]);
     }
     dateClusters.push([cx+0.4*sc,cy-0.75*sc,sp[1]+0.2,sc,sc*1.5]);
   });
@@ -5142,8 +5289,9 @@ function buildCityDetail(){
   var shadeTrunks=[],canopies=[],canopies2=[];
   shadeSpots.forEach(function(sp,idx){
     shadeTrunks.push([sp[0],1.7,sp[1],1,1,0,0,(hash(idx)-0.5)*0.16]);
-    canopies.push([sp[0],4.3,sp[1],1.05,0.5]);
-    canopies2.push([sp[0]+1.3,3.7,sp[1]+0.7,0.72,0.5]);
+    canopies.push([sp[0],4.5,sp[1],1.0,0.78]);
+    canopies2.push([sp[0]+1.5,3.9,sp[1]+0.8,0.68,0.72]);
+    canopies2.push([sp[0]-1.4,4.0,sp[1]-0.6,0.6,0.7]);
     addCollider(sp[0],sp[1],0.9);
   });
   instanced(new THREE.CylinderGeometry(0.24,0.42,3.6,8),MATS.woodDark,shadeTrunks,true);
@@ -5293,9 +5441,11 @@ function makePerson(o){
     o.torsoCloth?cloth:skin);
   torso.position.y=1.84; torso.scale.z=0.72; torso.castShadow=true; g.add(torso);
   var chest=sph(0.4,o.torsoCloth?cloth:skin,0,2.16,0,g); chest.scale.set(1.12,0.62,0.72);
-  if(o.sash&&!o.armor){
-    var sash=box(0.24,0.95,0.06,mat(o.sash,0.8),0,1.92,0.30,g);
+  if(!o.armor){
+    var sash=box(0.3,1.0,0.07,mat(o.sash||o.accent||0xb02a20,0.8),0,1.92,0.30,g);
     sash.rotation.z=0.62; sash.castShadow=false;
+    var sashTail=box(0.2,0.55,0.05,mat(o.sash||o.accent||0xb02a20,0.85),0.34,1.28,0.3,g);
+    sashTail.rotation.z=-0.15; sashTail.castShadow=false;
   }
   if(o.armor){
     var armor=new THREE.Mesh(new THREE.CylinderGeometry(0.44,0.36,0.72,18,1,true),MATS.bronze);
@@ -5321,15 +5471,15 @@ function makePerson(o){
   });
   /* رأس وملامح: أنف وحاجبان وفم وأذنان وعينان بكحل */
   cyl(0.13,0.16,0.3,skin,0,2.34,0,g,12);
-  var head=sph(0.31,skin,0,2.66,0,g); head.scale.set(0.92,1.08,0.98);
+  var head=sph(0.345,skin,0,2.68,0,g); head.scale.set(0.94,1.1,1.0);
   var jaw=sph(0.24,skin,0,2.47,0.05,g); jaw.scale.set(0.9,0.75,0.9);
   var nose=cone(0.07,0.22,skin,0,2.62,0.31,g,8); nose.rotation.x=1.25;
   [-1,1].forEach(function(side){
-    var eyeWhite=sph(0.062,mat(0xfdf8ec,0.35),side*0.115,2.72,0.265,g);
+    var eyeWhite=sph(0.078,mat(0xfdf8ec,0.35),side*0.125,2.74,0.29,g);
     eyeWhite.scale.set(1.3,0.85,0.55); eyeWhite.castShadow=false;
-    var pupil=sph(0.032,mat(0x1c0f06,0.3),side*0.115,2.72,0.30,g);
+    var pupil=sph(0.042,mat(0x1c0f06,0.3),side*0.125,2.74,0.335,g);
     pupil.scale.set(1,1.15,0.5); pupil.castShadow=false;
-    var brow=box(0.16,0.04,0.04,MATS.dark,side*0.12,2.83,0.28,g);
+    var brow=box(0.19,0.05,0.04,MATS.dark,side*0.13,2.87,0.305,g);
     brow.rotation.z=-side*0.14; brow.castShadow=false;
     var liner=box(0.13,0.028,0.03,MATS.dark,side*0.215,2.74,0.235,g);
     liner.rotation.z=side*0.4; liner.castShadow=false;
@@ -5491,15 +5641,15 @@ function animatePerson(mesh,phase,moving,atkAnim,blocking){
   if(u.lip) u.lip.position.y=talking?2.435-Math.abs(Math.sin(now*9))*0.018:2.435;
   if(u.head){ u.head.rotation.z=moving?Math.sin(phase)*0.045:Math.sin(now*0.7)*0.02;
     u.head.rotation.x=moving?0.05+Math.sin(phase*2)*0.02:0; }
-  var swing=moving?Math.sin(phase)*0.72:Math.sin(phase*0.24)*0.05;
+  var swing=moving?Math.sin(phase)*0.88:Math.sin(phase*0.24)*0.06;
   u.legL.rotation.x=swing; u.legR.rotation.x=-swing;
-  u.armL.rotation.x=blocking?-1.25:-swing*0.8;
+  u.armL.rotation.x=blocking?-1.25:-swing*0.95; u.armL.rotation.z=0.14+Math.sin(phase)*0.05;
   if(atkAnim>0){
     var p=1-atkAnim/0.32;
     u.armR.rotation.x=-2.5*Math.sin(p*Math.PI);
     u.armR.rotation.z=-0.7*Math.sin(p*Math.PI);
   }else{
-    u.armR.rotation.x=moving?swing*0.8:Math.sin(phase*0.24)*0.07;
+    u.armR.rotation.x=moving?swing*0.95:Math.sin(phase*0.24)*0.08;
     u.armR.rotation.z=0;
   }
 }
@@ -5509,6 +5659,7 @@ function rebuildPlayerMesh(){
   K.playerMesh=makePerson({skin:d.skin,cloth:d.cloth,head:d.head,headColor:d.headColor,
     weapon:d.weapon,accent:d.accent,shield:d.shield,detail:true,torsoCloth:true,
     beard:K.char==="khufu"||K.char==="ramses",armor:K.char==="ramses"});
+  K.playerMesh.scale.setScalar(1.17);
   K.playerMesh.position.copy(K.playerPos);
   K.playerMesh.rotation.y=K.faceYaw;
   scene.add(K.playerMesh);
@@ -5538,7 +5689,7 @@ function makeNPC(o){
     home:o.home||{x:o.x,z:o.z},work:o.work||null,noon:o.noon||null,evening:o.evening||null,
     job:o.job||"",activity:"",nightShift:!!o.nightShift,scale:o.scale||1,
     workLines:o.workLines||null,nightLines:o.nightLines||null};
-  if(!o.scale) npc.scale=0.94+((o.name.length*37)%13)/100;
+  if(!o.scale) npc.scale=(0.94+((o.name.length*37)%13)/100)*1.17;
   mesh.scale.setScalar(npc.scale);
   K.npcs.push(npc);
   return npc;
@@ -5701,6 +5852,7 @@ function buildKingdom(){
   renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:K.quality==="high"});
   renderer.shadowMap.enabled=K.quality==="high";
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
   K._prBase=K.quality==="high"?Math.min(window.devicePixelRatio||1,1.5):1;
   K._pr=K._prBase; K._frameEma=16; K._prCool=0;
   renderer.setPixelRatio(K._pr);
@@ -5725,7 +5877,7 @@ function buildKingdom(){
   sun.shadow.camera.top=70; sun.shadow.camera.bottom=-70;
   sun.shadow.camera.far=260;
   scene.add(sun); scene.add(sun.target);
-  K.playerPos=new THREE.Vector3(0,0,16);
+  K.playerPos=new THREE.Vector3(32,0,2);
   buildCity();
   buildNPCs();
   buildDailyMarkers();
@@ -6077,6 +6229,7 @@ function talkDaily(npc){
     AudioSys.init(); AudioSys.click();
     kMsg(npc.name+": «"+def.ask+"» مهمة اليوم: "+dailyGoalText(def)
       +" · المكافأة: "+dailyRewardText(def)+".",5.5);
+    speakNpc(npc,def.ask);
     saveKingdom(); return true;
   }
   if(q.status==="active"){
@@ -6132,7 +6285,7 @@ function buildDailyMarkers(){
   K.npcs.forEach(function(npc){
     if(!npc.job) return;
     var sp=new THREE.Sprite(dailyMarkerMats.offered);
-    sp.scale.set(0.85,0.85,1); sp.position.y=4.62; sp.renderOrder=11; sp.visible=false;
+    sp.scale.set(0.85,0.85,1); sp.position.y=3.98; sp.renderOrder=11; sp.visible=false;
     npc.mesh.add(sp); npc.marker=sp;
   });
 }
@@ -6145,7 +6298,7 @@ function updateDailyMarkers(now){
     npc.marker.visible=true;
     npc.marker.material=found.q.status==="offered"?dailyMarkerMats.offered
       :(dailyReady(found.q,found.def)?dailyMarkerMats.ready:dailyMarkerMats.active);
-    npc.marker.position.y=4.62+Math.sin(now*2.4+npc.phase)*0.12;
+    npc.marker.position.y=3.98+Math.sin(now*2.4+npc.phase)*0.12;
   });
 }
 /* لوحات أسماء السكان فوق رؤوسهم: خامة Canvas واحدة مشتركة لكل اسم،
@@ -6183,9 +6336,9 @@ function buildNamePlates(){
     var mat=new THREE.SpriteMaterial({map:namePlateTexture(npc.name),
       transparent:true,depthTest:false,opacity:0});
     var sp=new THREE.Sprite(mat);
-    var w=Math.min(3.4,Math.max(2.0,1.1+npc.name.length*0.14))/(npc.scale||1);
+    var w=Math.min(2.3,Math.max(1.5,0.85+npc.name.length*0.1))/(npc.scale||1);
     sp.scale.set(w,w*0.25,1);
-    sp.position.y=3.82;
+    sp.position.y=3.38;
     sp.renderOrder=10;sp.visible=false;
     npc.mesh.add(sp);npc.namePlate=sp;
   });
@@ -6429,6 +6582,8 @@ function enterKingdom(){
   K.lastCoins=game.coins;
   ensureExpansion(); ensureEmpire(); ensureDaily();
   if(K.built) buildEmpireSites();
+  /* لقطة افتتاحية سينمائية: النيل والقوارب والمعبد والسوق في إطار واحد */
+  if(K.mode==="city"){ K.yaw=-1.15; K.pitch=0.3; K.dist=12.5; }
   K.active=true;
   game.state="menu";
   document.querySelector(".hud").style.display="none";
@@ -6438,12 +6593,15 @@ function enterKingdom(){
   k$("kingdom").classList.add("on");
   resizeKingdom();
   kHUD();
+  AudioSys.startAmbience(); K.ambientT=0;
   kMsg("أهلًا بك في طيبة يا "+charDef().name+"! تبدأ من الصفر: احصد واصطد واقطع الحجر، ابنِ بيتك ومزرعتك وهرمك، ثم جيشك وإمبراطوريتك.",5);
   AudioSys.horn();
   requestAnimationFrame(kingdomFrame);
   if(!K.seenIntro) setTimeout(function(){ if(K.active&&K.mode==="city") startDialogue(); },450);
 }
 function exitKingdom(){
+  AudioSys.stopAmbience();
+  if("speechSynthesis" in window) window.speechSynthesis.cancel();
   saveKingdom();
   AudioSys.click();
   /* ذهب المملكة هو عملات المغامرة نفسها: يعود معك للمراحل */
@@ -6547,6 +6705,26 @@ function bindKingdomInput(){
   k$("kCamLeft").addEventListener("click",function(){ K.yaw+=0.55; AudioSys.click(); });
   k$("kCamRight").addEventListener("click",function(){ K.yaw-=0.55; AudioSys.click(); });
   k$("kActInteract").addEventListener("click",interact);
+  function syncAudioUI(){
+    var b=k$("kActMute");
+    b.textContent=AudioSys.muted?"🔇 تشغيل الصوت":"🔊 كتم الصوت";
+    b.setAttribute("aria-pressed",String(AudioSys.muted));
+    k$("kVol").value=Math.round(AudioSys.volume*100);
+  }
+  k$("kActMute").addEventListener("click",function(){
+    AudioSys.init(); AudioSys.setMuted(!AudioSys.muted); syncAudioUI();
+    if(!AudioSys.muted) AudioSys.click();
+  });
+  k$("kVol").addEventListener("input",function(){
+    AudioSys.init(); AudioSys.setVolume(this.value/100);
+    if(AudioSys.muted&&this.value>0){ AudioSys.setMuted(false); syncAudioUI(); }
+  });
+  syncAudioUI();
+  k$("kActMore").addEventListener("click",function(){
+    var m=k$("kMoreActions"), on=m.classList.toggle("on");
+    this.setAttribute("aria-expanded",on?"true":"false");
+    this.textContent=on?"أقل ▴":"المزيد ▾"; AudioSys.click();
+  });
   k$("kActChars").addEventListener("click",function(){ openPanel("chars"); });
   k$("kActMarket").addEventListener("click",function(){ openPanel("market"); });
   k$("kActArmy").addEventListener("click",function(){ openPanel("army"); });
@@ -6934,6 +7112,7 @@ function interact(){
     K.energy=100; K.hp=clamp(K.hp+25+K.buildings.temple*15,0,charDef().hp);
     AudioSys.checkpoint();
     kMsg(npc.name+": «"+npc.lines[0]+"» طاقتك كاملة وصحتك زادت.",4);
+    speakNpc(npc,npc.lines[0]);
     kHUD();
     return;
   }
@@ -6943,6 +7122,7 @@ function interact(){
   var line=pool[npc.lineIdx%pool.length];
   npc.lineIdx++;
   kMsg(npc.name+(npc.activity?" ("+npc.activity+")":"")+": «"+line+"»",4.2);
+  speakNpc(npc,line);
 }
 
 /* ---------- قتال وحرب لحظية ---------- */
@@ -6986,6 +7166,7 @@ function makeUnit(side,type,x,z,scaleStats){
     weapon:u.weapon,shield:type==="spearman",chariot:type==="chariot",armor:type==="spearman"||type==="chariot",torsoCloth:true
   });
   if(mesh.userData.setDetail) mesh.userData.setDetail(false);
+  mesh.scale.setScalar(1.12);
   mesh.position.set(x,0,z);
   mesh.rotation.y=ally?Math.PI/2:-Math.PI/2;
   scene.add(mesh);
@@ -7917,7 +8098,7 @@ function updateNPCs(dt,now){
     npc.x=npc.mesh.position.x; npc.z=npc.mesh.position.z;
     if(npc.mesh.userData.setDetail){
       var pd=Math.hypot(npc.x-K.playerPos.x,npc.z-K.playerPos.z);
-      npc.mesh.userData.setDetail(pd<24||K.mode!=="city");
+      npc.mesh.userData.setDetail(pd<18||K.mode!=="city");
     }
     /* حركة العمل: ذراع تضرب/تحصد، وانحناء للفلاح، وهدوء النوم */
     var atk=working?0.16+0.16*Math.abs(Math.sin(npc.phase*0.9)):0;
@@ -8075,6 +8256,11 @@ function updateCamera(dt){
       shakeY=(Math.random()-0.5)*K.shake*0.7;
     }
   }
+  /* الكاميرا لا تدخل المباني: ترتفع فوق أي عائق قريب بدل حجب المشهد */
+  for(var ci2=0;ci2<K.colliders.length;ci2++){
+    var col=K.colliders[ci2];
+    if(Math.hypot(cx-col.x,cz-col.z)<col.r&&cy<9.5) cy=9.5;
+  }
   camera.position.set(cx+shakeX,Math.max(2.4,cy+shakeY),cz);
   camera.lookAt(target.x,target.y+2.1,target.z);
   sun.target.position.set(target.x,0,target.z);
@@ -8107,6 +8293,8 @@ function kingdomFrame(ts){
     kAcc-=step; guard++;
   }
   if(guard>=5) kAcc=0;
+  K._shadowT=(K._shadowT||0)+rawDt;
+  if(K._shadowT>420){ K._shadowT=0; renderer.shadowMap.needsUpdate=true; }
   renderer.render(scene,camera);
   if(renderer.info&&renderer.info.render)
     K._perf={calls:renderer.info.render.calls,
@@ -8149,9 +8337,9 @@ function updateEnv(dt){
   if(K.birdWings&&K.birdBodies){
     if(!_envDummy) _envDummy=new THREE.Object3D();
     var flocks=[
-      {cx:58,cz:-18,r:34,h:30,sp:0.055,ph:0},
+      {cx:44,cz:-12,r:13,h:7.5,sp:0.055,ph:0},
       {cx:-6,cz:-34,r:44,h:37,sp:-0.042,ph:2.4},
-      {cx:34,cz:38,r:30,h:26,sp:0.066,ph:4.6}
+      {cx:30,cz:30,r:26,h:19,sp:0.066,ph:4.6}
     ];
     for(var bi=0;bi<K.birdCount;bi++){
       var fl=flocks[bi%3], idx=Math.floor(bi/3);
@@ -8163,12 +8351,12 @@ function updateEnv(dt){
       var flap=Math.sin(now*9+bi*1.37)*0.75;
       _envDummy.position.set(bx,by,bz);
       _envDummy.rotation.set(0,heading+Math.PI/2,0);
-      _envDummy.scale.setScalar(1.25);
+      _envDummy.scale.setScalar(1.6);
       _envDummy.updateMatrix(); K.birdBodies.setMatrixAt(bi,_envDummy.matrix);
       for(var w=0;w<2;w++){
         _envDummy.position.set(bx,by+0.05,bz);
         _envDummy.rotation.set(0,heading+Math.PI/2+(w?Math.PI:0),w?-flap:flap);
-        _envDummy.scale.setScalar(1.25);
+        _envDummy.scale.setScalar(1.6);
         _envDummy.updateMatrix(); K.birdWings.setMatrixAt(bi*2+w,_envDummy.matrix);
       }
     }
@@ -8203,14 +8391,23 @@ function updateKingdom(dt){
     if(b.mesh.position.z>60) b.mesh.position.z=-140;
     if(b.mesh.position.z<-150) b.mesh.position.z=55;
   });
-  /* أصوات سوق خفيفة */
+  /* محيط حي: نيل وطيور وسوق ورياح وحرفة حسب مكان اللاعب + خطواته */
   K.ambientT-=dt;
   if(K.ambientT<=0){
-    K.ambientT=4+Math.random()*4;
-    if(K.mode==="city"&&AudioSys.ctx&&!AudioSys.muted){
-      var notes=[587,740,880,1046];
-      AudioSys.tone(notes[Math.floor(Math.random()*notes.length)],0.5,"triangle",0.05);
+    K.ambientT=0.35;
+    if(K.mode==="city"&&K.playerPos){
+      var smith=null;
+      (K.npcs||[]).forEach(function(n){ if(n.name==="خع الحداد"&&n.mesh) smith=n.mesh.position; });
+      AudioSys.updateAmbience(K.playerPos.x,K.playerPos.z,K.dayT,smith);
     }
+  }
+  if(K.mode==="city"&&K.playerPos){
+    if(K._stepPos){
+      var moved=Math.hypot(K.playerPos.x-K._stepPos.x,K.playerPos.z-K._stepPos.z);
+      K._stepAcc=(K._stepAcc||0)+moved;
+      if(K._stepAcc>2.3){ K._stepAcc=0; AudioSys.footstep(); }
+    }
+    K._stepPos={x:K.playerPos.x,z:K.playerPos.z};
   }
   AudioSys.updateMusic(true);
   updateCamera(dt);
@@ -8238,20 +8435,30 @@ function arabicVoice(){
 }
 if("speechSynthesis" in window&&window.speechSynthesis.onvoiceschanged!==undefined)
   window.speechSynthesis.onvoiceschanged=function(){};
-function speakArabic(text,charKey,onDone){
-  if(K.voiceMuted||!("speechSynthesis" in window)){ if(onDone) onDone(false); return false; }
+function speakArabic(text,charKey,onDone,opts){
+  if(K.voiceMuted||AudioSys.muted||!("speechSynthesis" in window)){ if(onDone) onDone(false); return false; }
   var voice=arabicVoice();
   if(!voice){ if(onDone) onDone(false); return false; }
   var d=CHARS[charKey]||charDef();
   var u=new SpeechSynthesisUtterance(text);
   u.lang=voice?voice.lang:"ar-EG";
   if(voice) u.voice=voice;
-  u.pitch=d.pitch; u.rate=d.rate; u.volume=1;
+  u.pitch=(opts&&opts.pitch)||d.pitch; u.rate=(opts&&opts.rate)||d.rate;
+  u.volume=Math.max(0.05,AudioSys.volume);
   var done=false;
   u.onend=u.onerror=function(){ if(!done){ done=true; if(onDone) onDone(!!voice); } };
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(u);
   return !!voice;
+}
+/* كلام السكان بصوت الجهاز: حدة مختلفة لكل شخصية حتى لا يتشابهوا */
+function speakNpc(npc,text){
+  if(!npc||!text) return;
+  var seed=0; for(var i=0;i<npc.name.length;i++) seed+=npc.name.charCodeAt(i)*(i+3);
+  var female=/إيسي|مري|حتشبسوت|إيزيس|نفرت|سات|حتب/.test(npc.name);
+  speakArabic(text,null,null,{
+    pitch:female?1.25+(seed%10)*0.02:0.72+(seed%12)*0.035,
+    rate:0.92+(seed%7)*0.025});
 }
 function commanderSay(text){
   kMsg(charDef().name+": «"+text+"»",3.2);
@@ -10450,7 +10657,10 @@ window.KhufuKingdom={
           kind:def.kind,action:def.action||null,res:def.res||null,count:def.count,
           ready:dailyReady(q,def)}; }),
       festival:festivalState(),
-      perf:K._perf||null};
+      perf:K._perf||null,
+      audio:{loaded:AudioSys.ambLoaded,ambOn:AudioSys.ambOn,muted:AudioSys.muted,
+        volume:AudioSys.volume,levels:AudioSys._ambLevels||null,
+        loops:Object.keys(AudioSys.amb)}};
   },
   enter:enterKingdom,exit:exitKingdom,
   switchChar:switchChar,buy:buyMarket,sell:sellMarket,
