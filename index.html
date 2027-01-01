@@ -475,7 +475,8 @@
     box-shadow:0 8px 22px rgba(0,0,0,.35)}
   /* visual-v5: سماء ذهبية بلا اخضرار، مشاعل فرعونية، شجر جميز ناعم، وواجهة هدف أخف */
   /* visual-v6: حدائق وفوانيس ومسلات وشخصيات أكبر وإضاءة أدفأ */
-  #kCanvas{filter:saturate(1.09) contrast(1.03)}
+  /* visual-v7: تضاريس وخضرة أكثف وتماثيل وأعلام وقوارب راسية وإضاءة أدفأ */
+  #kCanvas{filter:saturate(1.14) contrast(1.045) brightness(1.015)}
   .k-objective small{display:block;color:#cfe3ff;font-size:.8rem;font-weight:800}
   .k-msg{top:auto;bottom:14px}
   .k-actions{background:linear-gradient(180deg,rgba(16,26,64,.96),rgba(10,18,48,.96));
@@ -5089,7 +5090,20 @@ function makeNile(){
 function buildCity(){
   buildSky();
   scene.fog=new THREE.Fog(0xf2dcb2,105,355);
-  var ground=new THREE.Mesh(new THREE.PlaneGeometry(300,380),MATS.sand);
+  /* visual-v7: أرض بتضاريس — سهل المدينة مستوٍ والحواف ترتفع كثبانًا وتلالًا */
+  var groundGeo=new THREE.PlaneGeometry(300,380,72,72);
+  (function(){ var gp=groundGeo.attributes.position;
+    for(var gi=0;gi<gp.count;gi++){
+      var gx=gp.getX(gi), gz=-gp.getY(gi)-55;
+      var dx=Math.max(0,Math.abs(gx)-(gx>0?96:58));
+      var dz=Math.max(0,gz-62,-88-gz);
+      var dd=Math.sqrt(dx*dx+dz*dz);
+      var gh=Math.min(11,dd*0.16)*(0.72+0.28*Math.sin(gx*0.11+gz*0.07)+0.18*Math.sin(gz*0.23));
+      if(gx<-58) gh+=Math.min(6,(-gx-58)*0.09)*(0.8+0.3*Math.sin(gz*0.16));
+      gp.setZ(gi,Math.max(0,gh));
+    }
+    groundGeo.computeVertexNormals(); })();
+  var ground=new THREE.Mesh(groundGeo,MATS.sand);
   ground.rotation.x=-Math.PI/2; ground.position.set(0,0,-55);
   ground.receiveShadow=true; scene.add(ground);
   /* ميدان المدينة وطرق حجرية */
@@ -5549,6 +5563,69 @@ function buildCityDetail(){
   });
   instanced(new THREE.BoxGeometry(0.16,0.16,4.6),MATS.woodDark,pergolaBeams,false);
   instanced(new THREE.SphereGeometry(0.4,9,8),mat(0xb4662e,0.85),roofJars,false);
+  /* visual-v7: بوص على الرصيف وخضرة كثيفة وتماثيل وأعلام وقوارب راسية — مجمعة الرسم */
+  var reedStems=[],reedHeads=[],grassTufts=[],grassTufts2=[];
+  for(var rd=0;rd<64;rd++){
+    var rdz=-72+rd*2.05+hash(rd+5)*0.9, rdx=43.2+hash(rd+9)*1.1;
+    reedStems.push([rdx,0.85,rdz,1,0.9+hash(rd)*0.5,0,0,(hash(rd+3)-0.5)*0.14]);
+    reedHeads.push([rdx,1.85+hash(rd)*0.4,rdz,1]);
+  }
+  instanced(new THREE.CylinderGeometry(0.035,0.05,1.9,5),mat(0x2e7d46,0.9),reedStems,false);
+  instanced(new THREE.ConeGeometry(0.16,0.85,6),mat(0x4b9e57,0.9),reedHeads,false);
+  for(var gt=0;gt<300;gt++){
+    var gta=hash(gt+101)*Math.PI*2, gtr=15.5+hash(gt+103)*30;
+    var gtx=Math.cos(gta)*gtr, gtz=Math.sin(gta)*gtr*0.9+4;
+    if(gtx>40) gtx=40-hash(gt)*6;
+    (gt%2?grassTufts:grassTufts2).push([gtx,0.3,gtz,0.8+hash(gt+107)*0.9,1,0,hash(gt)*3,0]);
+  }
+  instanced(new THREE.ConeGeometry(0.3,0.5,6),mat(0x3f8f4a,0.95),grassTufts,false);
+  instanced(new THREE.ConeGeometry(0.26,0.44,6),mat(0x63a65e,0.95),grassTufts2,false);
+  var sphinxBodies=[],sphinxHeads=[],sphinxCrowns=[],sphinxPaws=[];
+  [[-17.5,-13,0.7],[17.5,-13,-0.7],[-17.5,15,2.4],[17.5,15,-2.4],[-30,-22,0.9],[30,-22,-0.9]].forEach(function(sp2){
+    sphinxBodies.push([sp2[0],0.75,sp2[1],1,1,0,sp2[2],0]);
+    sphinxPaws.push([sp2[0]+Math.sin(sp2[2])*1.9,0.32,sp2[1]+Math.cos(sp2[2])*1.9,1,1,0,sp2[2],0]);
+    sphinxHeads.push([sp2[0]+Math.sin(sp2[2])*1.55,1.95,sp2[1]+Math.cos(sp2[2])*1.55,1]);
+    sphinxCrowns.push([sp2[0]+Math.sin(sp2[2])*1.45,2.35,sp2[1]+Math.cos(sp2[2])*1.45,1,1,0,sp2[2],0]);
+    addCollider(sp2[0],sp2[1],1.6);
+  });
+  instanced(new THREE.BoxGeometry(1.5,1.5,3.6),texMat("stone",2,2,0.95,0xd8ba82),sphinxBodies,true);
+  instanced(new THREE.BoxGeometry(1.25,0.65,1.7),texMat("stone",2,1,0.95,0xd8ba82),sphinxPaws,false);
+  instanced(new THREE.SphereGeometry(0.52,10,8),texMat("stone",2,2,0.95,0xe2c48e),sphinxHeads,false);
+  instanced(new THREE.ConeGeometry(0.62,0.95,4),mat(0x1d3fae,0.7),sphinxCrowns,false);
+  var bannerPoles=[],flagsA=[],flagsB=[],flagTips=[];
+  for(var bn=0;bn<16;bn++){
+    var bna=bn/16*Math.PI*2, bnx=Math.cos(bna)*15.8, bnz=Math.sin(bna)*15.8;
+    bannerPoles.push([bnx,2.6,bnz,1]);
+    (bn%2?flagsA:flagsB).push([bnx,4.55,bnz,1,1,0,-bna,0]);
+    flagTips.push([bnx,5.35,bnz,1]);
+  }
+  instanced(new THREE.CylinderGeometry(0.06,0.09,5.2,6),MATS.woodDark,bannerPoles,false);
+  instanced(new THREE.BoxGeometry(0.95,0.58,0.06),mat(0xb02a20,0.85),flagsA,false);
+  instanced(new THREE.BoxGeometry(0.95,0.58,0.06),mat(0x1d8a7e,0.85),flagsB,false);
+  instanced(new THREE.SphereGeometry(0.14,8,7),MATS.gold,flagTips,false);
+  var moorHulls=[],moorMasts=[],moorSails=[];
+  [[49,-18,0.15],[51,2,-0.1],[49.5,20,0.2],[53,34,-0.15],[50,-38,0.1]].forEach(function(mb){
+    moorHulls.push([mb[0],0.42,mb[1],1,1,0,mb[2],0]);
+    moorMasts.push([mb[0],2.1,mb[1],1]);
+    moorSails.push([mb[0]+0.15,2.35,mb[1],1,1,0,mb[2]+0.5,0.12]);
+  });
+  instanced(new THREE.BoxGeometry(1.7,0.85,5.6),MATS.woodDark,moorHulls,false);
+  instanced(new THREE.CylinderGeometry(0.06,0.08,3.6,6),MATS.woodDark,moorMasts,false);
+  instanced(new THREE.ConeGeometry(1.25,2.9,4),mat(0xfdf6e0,0.9),moorSails,false);
+  var rocks=[],farPalms=[],farFronds=[];
+  for(var rk=0;rk<90;rk++){
+    var rka=hash(rk+201)*Math.PI*2, rkr=58+hash(rk+203)*55;
+    rocks.push([Math.cos(rka)*rkr-8,0.4+hash(rk)*1.6,Math.sin(rka)*rkr-18,
+      0.7+hash(rk+207)*1.8,0.55+hash(rk+211)*0.7,0,hash(rk)*3,0]);
+  }
+  instanced(new THREE.IcosahedronGeometry(1,0),mat(0xb99a68,1),rocks,false);
+  for(var fp=0;fp<26;fp++){
+    var fpx=92+hash(fp+301)*14, fpz=-88+fp*6.8+hash(fp)*3;
+    farPalms.push([fpx,2.6,fpz,1,1,0,0,(hash(fp+3)-0.5)*0.12]);
+    farFronds.push([fpx,5.6,fpz,1,0.55]);
+  }
+  instanced(new THREE.CylinderGeometry(0.16,0.3,5.4,6),MATS.woodDark,farPalms,false);
+  instanced(new THREE.ConeGeometry(2.3,1.5,8),mat(0x3f8f4a,0.95),farFronds,false);
   /* غيوم خفيفة منفوشة تنساب */
   var cloudPuffs=[];
   for(var cl=0;cl<13;cl++){
@@ -5563,14 +5640,14 @@ function buildCityDetail(){
   K.clouds.castShadow=false; K.clouds.receiveShadow=false;
   K._cloudBase=cloudPuffs;
   /* أسراب طيور: أجنحة وجسم في رسمتين تتحركان كل إطار */
-  K.birdCount=27;
+  K.birdCount=36;
   var wingGeo=new THREE.BufferGeometry();
   wingGeo.setAttribute("position",new THREE.Float32BufferAttribute(
-    [0,0,0.34, 0,0,-0.34, 1.15,0.12,0],3));
+    [0,0,0.42, 0,0,-0.42, 1.45,0.14,0],3));
   wingGeo.computeVertexNormals();
   var birdMat=new THREE.MeshBasicMaterial({color:0x2b3440,side:THREE.DoubleSide,fog:false});
   K.birdWings=new THREE.InstancedMesh(wingGeo,birdMat,K.birdCount*2);
-  K.birdBodies=new THREE.InstancedMesh(new THREE.ConeGeometry(0.13,0.85,6),birdMat,K.birdCount);
+  K.birdBodies=new THREE.InstancedMesh(new THREE.ConeGeometry(0.16,1.05,6),birdMat,K.birdCount);
   K.birdWings.frustumCulled=false; K.birdBodies.frustumCulled=false;
   scene.add(K.birdWings); scene.add(K.birdBodies);
 }
@@ -5709,7 +5786,7 @@ function makePerson(o){
   });
   /* رأس وملامح: أنف وحاجبان وفم وأذنان وعينان بكحل */
   cyl(0.13,0.16,0.3,skin,0,2.34,0,g,12);
-  var head=sph(0.345,skin,0,2.68,0,g); head.scale.set(0.94,1.1,1.0);
+  var head=sph(0.375,skin,0,2.7,0,g); head.scale.set(0.94,1.1,1.0);
   var jaw=sph(0.24,skin,0,2.47,0.05,g); jaw.scale.set(0.9,0.75,0.9);
   var nose=cone(0.07,0.22,skin,0,2.62,0.31,g,8); nose.rotation.x=1.25;
   [-1,1].forEach(function(side){
@@ -5904,7 +5981,7 @@ function rebuildPlayerMesh(){
   K.playerMesh=makePerson({skin:d.skin,cloth:d.cloth,head:d.head,headColor:d.headColor,
     weapon:d.weapon,accent:d.accent,shield:d.shield,detail:true,torsoCloth:true,
     beard:K.char==="khufu"||K.char==="ramses",armor:K.char==="ramses"});
-  K.playerMesh.scale.setScalar(1.34);
+  K.playerMesh.scale.setScalar(1.42);
   K.playerMesh.position.copy(K.playerPos);
   K.playerMesh.rotation.y=K.faceYaw;
   scene.add(K.playerMesh);
@@ -5934,7 +6011,7 @@ function makeNPC(o){
     home:o.home||{x:o.x,z:o.z},work:o.work||null,noon:o.noon||null,evening:o.evening||null,
     job:o.job||"",activity:"",nightShift:!!o.nightShift,scale:o.scale||1,
     workLines:o.workLines||null,nightLines:o.nightLines||null};
-  if(!o.scale) npc.scale=(0.94+((o.name.length*37)%13)/100)*1.34;
+  if(!o.scale) npc.scale=(0.94+((o.name.length*37)%13)/100)*1.42;
   mesh.scale.setScalar(npc.scale);
   K.npcs.push(npc);
   return npc;
@@ -6104,17 +6181,17 @@ function buildKingdom(){
   if("outputColorSpace" in renderer && THREE.SRGBColorSpace)
     renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.31;
+  renderer.toneMappingExposure=1.36;
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x9fd3e8);
   camera=new THREE.PerspectiveCamera(55,16/9,0.1,420);
-  hemi=new THREE.HemisphereLight(0xd8ecf6,0xf4d69e,1.06);
+  hemi=new THREE.HemisphereLight(0xd8ecf6,0xf6cf92,1.12);
   scene.add(hemi);
   /* ضوء ارتداد فيروزي من النيل يملأ الظلال بلا تكلفة ظل ثانية */
-  var nileFill=new THREE.DirectionalLight(0x7fd4d8,0.32);
+  var nileFill=new THREE.DirectionalLight(0x7fd4d8,0.38);
   nileFill.position.set(90,26,-10); scene.add(nileFill);
   K.nileFill=nileFill;
-  sun=new THREE.DirectionalLight(0xffe9bc,2.35);
+  sun=new THREE.DirectionalLight(0xffdf9e,2.5);
   sun.castShadow=K.quality==="high";
   sun.shadow.mapSize.set(2048,2048);
   sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.55; sun.shadow.radius=3;
@@ -8591,7 +8668,7 @@ function updateEnv(dt){
   if(K.birdWings&&K.birdBodies){
     if(!_envDummy) _envDummy=new THREE.Object3D();
     var flocks=[
-      {cx:46,cz:2,r:15,h:8.2,sp:0.055,ph:0},
+      {cx:46,cz:2,r:14,h:7.2,sp:0.055,ph:0},
       {cx:-6,cz:-34,r:44,h:37,sp:-0.042,ph:2.4},
       {cx:30,cz:30,r:26,h:19,sp:0.066,ph:4.6}
     ];

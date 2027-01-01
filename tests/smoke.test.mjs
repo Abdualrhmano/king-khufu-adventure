@@ -68,4 +68,7 @@ assert.ok(html.includes("visual-v5"), "visual v5 marker missing");
 assert.ok(html.includes("visual-v6"), "visual v6 marker missing");
 assert.ok(html.includes("hangLanterns"), "hanging lanterns missing");
 assert.ok(html.includes("flowerBeds"), "flower gardens missing");
+assert.ok(html.includes("visual-v7"), "visual v7 marker missing");
+assert.ok(html.includes("sphinxBodies"), "sphinx statues missing");
+assert.ok(html.includes("groundGeo"), "terrain displacement missing");
 console.log(`smoke ok: ${scripts.length} scripts, ${ids.length} unique ids`);
